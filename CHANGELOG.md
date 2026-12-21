@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2
+
+- **Multi-tier Python Helper Resolver (`scripts/python-resolver.mjs`)**:
+  - Standard-library helper scripts (`pcm-stream-player.py`, `game-watcher.py`, `hachimic-hook-speak.py`) now resolve Python in priority order: `VOICE_HOME\tools\cli` → `VOICE_HOME\runtimes\cu128` / `cpu` → `HACHIMIC_HELPER_PYTHON` → local system Python 3 (preferring `pythonw.exe` and skipping Microsoft Store `WindowsApps` stubs).
+  - HachiMic TTS inference (`launcher.py serve`) remains strictly isolated in upstream HachiMic's portable runtime under `VOICE_HOME\runtimes\`.
+- **Install Preflight & Docs Polish**:
+  - Added Python preflight detection and optional install prompt to `INSTALL_FOR_AGENT.md`.
+  - Updated `README.md` to accurately clarify local loopback vs. user-initiated external requests (model download / update check) and Python handling.
+  - Added resolver assertions and syntax checks to `tests/run-tests.mjs`.
+
 ## 0.3.1
 
 - **In-panel Check for Updates & Hot-Update Modal**:

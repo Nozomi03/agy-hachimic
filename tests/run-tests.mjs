@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { clearSystemPythonCache, isWindowsAppsStub, resolveHelperPython } from "../scripts/python-resolver.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -81,7 +82,11 @@ function main() {
   }
 
   // 2. Validate JS syntax
-  for (const rel of ["scripts/hachimic-mcp-server.mjs", "scripts/hachimic-stop-hook.mjs"]) {
+  for (const rel of [
+    "scripts/python-resolver.mjs",
+    "scripts/hachimic-mcp-server.mjs",
+    "scripts/hachimic-stop-hook.mjs",
+  ]) {
     const full = path.join(REPO_ROOT, rel);
     const chk = spawnSync(process.execPath, ["--check", full], { encoding: "utf8" });
     assert(chk.status === 0, `node --check failed for ${rel}: ${chk.stderr}`);
@@ -277,6 +282,72 @@ function main() {
     console.log("[PASS] Stop hook test matrix (5/5 scenarios)");
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 6. Multi-tier Python helper resolver tests
+  const pyTmp = fs.mkdtempSync(path.join(os.tmpdir(), "hachimic-pyres-test-"));
+  const prevOverride = process.env.HACHIMIC_HELPER_PYTHON;
+  const prevDisableSys = process.env.HACHIMIC_DISABLE_SYSTEM_PYTHON;
+  try {
+    const binDirName = process.platform === "win32" ? "Scripts" : "bin";
+    const exeName = process.platform === "win32" ? "pythonw.exe" : "python3";
+    const vh = path.join(pyTmp, "vh");
+    const cliExe = path.join(vh, "tools", "cli", binDirName, exeName);
+    const cu128Exe = path.join(vh, "runtimes", "cu128", binDirName, exeName);
+    const cpuExe = path.join(vh, "runtimes", "cpu", binDirName, exeName);
+    const dummyEnvExe = path.join(pyTmp, "custom-python.exe");
+    fs.writeFileSync(dummyEnvExe, "mock", "utf8");
+
+    // WindowsApps stub detection
+    assert(
+      isWindowsAppsStub("C:\\Users\\demo\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe") === true,
+      "Expected Microsoft\\WindowsApps path to be flagged as stub",
+    );
+    assert(isWindowsAppsStub(dummyEnvExe) === false, "Expected normal path not to be flagged as stub");
+
+    // No runtimes + disabled system probe => none
+    delete process.env.HACHIMIC_HELPER_PYTHON;
+    process.env.HACHIMIC_DISABLE_SYSTEM_PYTHON = "1";
+    clearSystemPythonCache();
+    let res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === "" && res.source === "none", `Expected none, got ${JSON.stringify(res)}`);
+
+    // WindowsApps env override must be ignored
+    process.env.HACHIMIC_HELPER_PYTHON = "C:\\Users\\demo\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe";
+    res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === "" && res.source === "none", `Expected stub override ignored, got ${JSON.stringify(res)}`);
+
+    // Valid env override => env
+    process.env.HACHIMIC_HELPER_PYTHON = dummyEnvExe;
+    res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === dummyEnvExe && res.source === "env", `Expected env override, got ${JSON.stringify(res)}`);
+
+    // Tier 2b: cpu runtime beats env override
+    fs.mkdirSync(path.dirname(cpuExe), { recursive: true });
+    fs.writeFileSync(cpuExe, "mock", "utf8");
+    res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === cpuExe && res.source === "hachimic-cpu", `Expected hachimic-cpu, got ${JSON.stringify(res)}`);
+
+    // Tier 2a: cu128 beats cpu
+    fs.mkdirSync(path.dirname(cu128Exe), { recursive: true });
+    fs.writeFileSync(cu128Exe, "mock", "utf8");
+    res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === cu128Exe && res.source === "hachimic-cu128", `Expected hachimic-cu128, got ${JSON.stringify(res)}`);
+
+    // Tier 1: cli beats cu128
+    fs.mkdirSync(path.dirname(cliExe), { recursive: true });
+    fs.writeFileSync(cliExe, "mock", "utf8");
+    res = resolveHelperPython({ voiceHome: vh });
+    assert(res.executable === cliExe && res.source === "hachimic-cli", `Expected hachimic-cli, got ${JSON.stringify(res)}`);
+
+    console.log("[PASS] Multi-tier Python helper resolver (6/6 assertions)");
+  } finally {
+    if (prevOverride === undefined) delete process.env.HACHIMIC_HELPER_PYTHON;
+    else process.env.HACHIMIC_HELPER_PYTHON = prevOverride;
+    if (prevDisableSys === undefined) delete process.env.HACHIMIC_DISABLE_SYSTEM_PYTHON;
+    else process.env.HACHIMIC_DISABLE_SYSTEM_PYTHON = prevDisableSys;
+    clearSystemPythonCache();
+    fs.rmSync(pyTmp, { recursive: true, force: true });
   }
 
   console.log("\nALL OPEN-SOURCE CHECKS PASSED.");

@@ -981,7 +981,7 @@
         <div>
           <div class="brand-title" style="display:flex;align-items:center;gap:6px;">
             <span>HachiMic 语音设置</span>
-            <span class="badge" id="pluginVersionBadge">v0.3.1</span>
+            <span class="badge" id="pluginVersionBadge">v0.3.2</span>
           </div>
           <div class="brand-sub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
         </div>
@@ -1797,7 +1797,7 @@
       }
 
       // Badge & versions
-      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.3.1";
+      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.3.2";
       el.updCurrentVer.textContent = `v${curVer}`;
       el.updLocalMeta.textContent = info.localSha ? `提交 ${info.localSha.slice(0, 7)}` : "本地已安装";
       el.updRemoteVer.textContent = info.remoteVersion ? `v${info.remoteVersion}` : "-";
@@ -1931,7 +1931,7 @@
 
     async function triggerCheckUpdate() {
       openUpdateDialog();
-      const currentVer = (appState && appState.pluginVersion) || "0.3.1";
+      const currentVer = (appState && appState.pluginVersion) || "0.3.2";
       if (!isEmbedded) {
         renderPluginUpdate({
           checking: false,
@@ -2437,12 +2437,12 @@
             running: false,
             logs: [],
           },
-          pluginVersion: "0.3.1",
+          pluginVersion: "0.3.2",
           pluginUpdate: {
             checking: false,
             updating: false,
             status: "idle",
-            currentVersion: "0.3.1",
+            currentVersion: "0.3.2",
             logs: [],
           },
           lastMetrics: {
@@ -2458,7 +2458,7 @@
 
       try {
         const initRes = await sendRequest("ui/initialize", {
-          appInfo: { name: "HachiMic 语音设置", version: "0.3.1" },
+          appInfo: { name: "HachiMic 语音设置", version: "0.3.2" },
           appCapabilities: { availableDisplayModes: ["inline"] },
           protocolVersion: "2026-01-26",
         });

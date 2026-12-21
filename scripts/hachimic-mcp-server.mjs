@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import { preferPythonw, resolveHelperPython } from "./python-resolver.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
@@ -368,16 +369,8 @@ function getSettingsPath(cfg = loadPluginConfig()) {
   return path.join(cfg.voiceHome, "settings.json");
 }
 
-function preferPythonw(scriptsDir) {
-  if (process.platform === "win32") {
-    const pyw = path.join(scriptsDir, "pythonw.exe");
-    if (fs.existsSync(pyw)) return pyw;
-  }
-  return path.join(scriptsDir, "python.exe");
-}
-
 function getCliPythonPath(cfg = loadPluginConfig()) {
-  return preferPythonw(path.join(cfg.voiceHome, "tools", "cli", "Scripts"));
+  return resolveHelperPython(cfg).executable;
 }
 
 function getRuntimePythonPath(profile = "cuda-06", cfg = loadPluginConfig()) {
@@ -416,7 +409,7 @@ function validatePaths(cfg = loadPluginConfig()) {
   const serviceSettings = readServiceSettings(cfg);
   const activeProfile = serviceSettings.profile || "cuda-06";
   const runtimePython = getRuntimePythonPath(activeProfile, cfg);
-  const cliPython = getCliPythonPath(cfg);
+  const helperPy = resolveHelperPython(cfg);
 
   const launcherExists = effectiveRoot
     ? fs.existsSync(path.join(effectiveRoot, "launcher.py"))
@@ -437,7 +430,9 @@ function validatePaths(cfg = loadPluginConfig()) {
     launcherExists,
     voiceHomeConflictsWithRoot,
     runtimeExists: fs.existsSync(runtimePython),
-    cliPythonExists: fs.existsSync(cliPython),
+    cliPythonExists: Boolean(helperPy.executable),
+    helperPythonPath: helperPy.executable,
+    helperPythonSource: helperPy.source,
     voiceHomeExists: fs.existsSync(cfg.voiceHome),
     configFile: CONFIG_FILE,
   };
@@ -908,8 +903,8 @@ class PersistentStreamPlayer {
     if (this.child && this.pythonExe !== desiredPython) {
       this._terminateChild();
     }
-    if (!fs.existsSync(desiredPython) || !fs.existsSync(PLAYER_SCRIPT)) {
-      return Promise.reject(new Error("HachiMic stream player runtime not found"));
+    if (!desiredPython || !fs.existsSync(desiredPython) || !fs.existsSync(PLAYER_SCRIPT)) {
+      return Promise.reject(new Error("未找到可用的 Python 运行环境（HachiMic 便携环境或系统 Python 3），无法启动流式播放器"));
     }
 
     this.pythonExe = desiredPython;
@@ -2371,9 +2366,9 @@ class GameModeController {
     const desiredPython = getCliPythonPath(cfg);
     if (this.child && this.pythonExe === desiredPython) return;
     if (this.child) this.stop();
-    if (!fs.existsSync(desiredPython) || !fs.existsSync(GAME_WATCHER_SCRIPT)) {
+    if (!desiredPython || !fs.existsSync(desiredPython) || !fs.existsSync(GAME_WATCHER_SCRIPT)) {
       this.state.watching = false;
-      this.state.error = "未找到游戏检测脚本或运行环境";
+      this.state.error = "未找到可用的 Python 运行环境（HachiMic 便携环境或系统 Python 3）";
       return;
     }
     this.pythonExe = desiredPython;

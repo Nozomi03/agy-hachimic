@@ -10,13 +10,24 @@
    node -v
    ```
    若缺失或版本过低，请提示用户先安装 Node.js LTS 再继续。
-3. **向用户提供选项确认上游 HachiMic 处理方式**（在 Antigravity 中优先调用 `ask_question` 弹出可点击选项卡片；其他客户端使用编号列表询问。如果用户已在首条消息里直接提供了路径，可跳过本问直接核验路径）：
+3. **Python 环境预检（按需探测，不强迫全局安装）**：
+   - **推理服务**（`launcher.py serve`）：严格使用上游 HachiMic 在 `VOICE_HOME\runtimes\` 下自动拉取的隔离便携 Python，**不要**改用用户全局 Python 以免版本/CUDA 冲突。
+   - **插件轻量辅助脚本**（流式播放、游戏检测、`Stop` 钩子兜底）：仅依赖 Python 标准库，会按「`VOICE_HOME\tools\cli` → `VOICE_HOME\runtimes\cu128` / `cpu` → 本机系统 Python 3」自动回退识别。
+   - 预检时顺便探测本机是否已有 HachiMic 便携 Python 或真实的系统 Python 3（避开 Windows Store 占位符 `WindowsApps\python.exe`）：
+     ```powershell
+     py -3 --version 2>$null; if ($LASTEXITCODE -ne 0) { python --version 2>$null }
+     ```
+   - 若已检测到其一：直接说明将优先复用该环境，继续下一步。
+   - 若两者均未检测到：向用户说明在设置面板点击「下载模型」时上游会自动拉取隔离便携 Python（零污染），并通过 `ask_question`（其他客户端使用编号列表）询问：
+     1. `无需单独安装，稍后通过 HachiMic 面板「下载模型」自动拉取隔离便携环境（推荐）`
+     2. `顺便帮我安装系统 Python 3（如 winget install Python.Python.3.12）`
+4. **向用户提供选项确认上游 HachiMic 处理方式**（在 Antigravity 中优先调用 `ask_question` 弹出可点击选项卡片；其他客户端使用编号列表询问。如果用户已在首条消息里直接提供了路径，可跳过本问直接核验路径）：
    - **问题**：是否需要先帮你安装上游 HachiMic（[Hajimi0721owo/HachiMic](https://github.com/Hajimi0721owo/HachiMic)）？
    - **选项**：
      1. `帮我先安装上游 HachiMic`
      2. `使用本机已安装的上游 HachiMic`
      3. `暂不处理上游，仅先安装 agy-hachimic 插件本体`
-4. **按用户选择继续追问路径**：
+5. **按用户选择继续追问路径**：
    - **分支 A（选择「帮我先安装上游 HachiMic」）**：
      - 向用户追问一个 **HachiMic 程序安装路径**（例如 `D:\Tools\HachiMic`；并明确提醒：**上游 HachiMic 强制要求「程序目录」与「数据目录 `VOICE_HOME`」必须是两个独立目录，不能相同或嵌套**，例如程序放 `D:\HachiMic`，数据放 `D:\HachiMic-Data` 或保持默认 `%LOCALAPPDATA%\HachiMic`）。
      - 拿到路径后，克隆（无 `git` 时下载 ZIP 解压）`https://github.com/Hajimi0721owo/HachiMic` 到目标目录，确认存在 `launcher.py` 和 `voice.cmd`。

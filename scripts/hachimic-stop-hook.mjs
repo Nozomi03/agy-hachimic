@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveHelperPython } from "./python-resolver.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOOK_SPEAK_SCRIPT = path.join(__dirname, "hachimic-hook-speak.py");
@@ -93,14 +94,6 @@ function loadConfig(dataDir) {
   } catch {
     return defaults;
   }
-}
-
-function preferPythonw(scriptsDir) {
-  if (process.platform === "win32") {
-    const pyw = path.join(scriptsDir, "pythonw.exe");
-    if (fs.existsSync(pyw)) return pyw;
-  }
-  return path.join(scriptsDir, "python.exe");
 }
 
 function readState(statePath) {
@@ -336,9 +329,9 @@ async function main() {
     return finish();
   }
 
-  const pythonExe = preferPythonw(path.join(cfg.voiceHome, "tools", "cli", "Scripts"));
-  if (!fs.existsSync(pythonExe) || !fs.existsSync(HOOK_SPEAK_SCRIPT)) {
-    debugLog("skip: pythonw or hook speak script missing");
+  const { executable: pythonExe } = resolveHelperPython(cfg);
+  if (!pythonExe || !fs.existsSync(pythonExe) || !fs.existsSync(HOOK_SPEAK_SCRIPT)) {
+    debugLog("skip: no usable Python 3 runtime or hook speak script missing");
     return finish();
   }
 

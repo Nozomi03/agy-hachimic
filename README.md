@@ -6,7 +6,7 @@
 
 为 **Google Antigravity** 打造的本地 **HachiMic（哈基麦 / Qwen3-TTS）** 低延迟语音简报插件：通过回环 HTTP + `winmm.dll` 流式 PCM 实时播报，提供侧边栏图形化设置面板、三档模型/模式切换、自动游戏检测、无感自启与全局 `Stop` 钩子兜底播报。
 
-> **纯本地 · 零外传 · 零 CDN**：仅访问 `127.0.0.1` 回环接口，不捆绑任何模型权重或 Python 运行环境。
+> **本地推理 · 零遥测 · 零 CDN**：日常语音合成与设置面板仅访问 `127.0.0.1` 回环接口（仅在用户主动点击「下载模型」或「检查更新」时访问镜像源 / GitHub）；仓库本身不捆绑模型权重与 Python，推理严格使用上游 HachiMic 的隔离便携 Python 环境，插件辅助脚本优先复用该便携环境并在缺失时自动回退识别本机 Python 3。
 
 ---
 
@@ -118,6 +118,7 @@ cd agy-hachimic
 1. **Google Antigravity**（支持全局插件、MCP Apps 与 `hooks.json`）
 2. **Node.js ≥ 18**（需在 `PATH` 中可用）
 3. **[Hajimi0721owo/HachiMic](https://github.com/Hajimi0721owo/HachiMic)** 已在本机完成安装并至少下载好一个 TTS 模型（如 `cuda-06` 或 `cuda-17`）
+4. **Python（无需手动预装）**：TTS 推理严格使用上游 HachiMic 在面板「下载模型」时自动拉取的隔离便携 Python（避免版本/CUDA 冲突）；插件自带的 3 个轻量标准库辅助脚本（流式播放、游戏检测、`Stop` 兜底钩子）优先复用该便携环境，缺失时自动回退识别本机已安装的 Python 3（自动跳过 Microsoft Store 占位符）。
 
 ---
 
@@ -181,8 +182,8 @@ node tests/run-tests.mjs
 
 ## 隐私、存储与硬盘保护
 
-- 所有语音合成请求严格走本机 `127.0.0.1` 回环连接，并执行 HachiMic `/api/instance` HMAC-SHA256 双向校验。
-- 设置面板完全离线自包含，**无任何外部 CDN、统计埋点或第三方网络请求**。
+- 日常语音合成请求严格走本机 `127.0.0.1` 回环连接，并执行 HachiMic `/api/instance` HMAC-SHA256 双向校验；仅在用户主动点击「下载模型」或「检查更新 / 热更新」时才会访问对应的镜像源或 GitHub。
+- 设置面板完全离线自包含，**无任何外部 CDN、统计埋点或后台静默联网**。
 - **不堆积语音记录**：所有简报均以 `temporary: true` 提交，音频仅保留在内存中流式播放（`takes/` 目录零 WAV 落盘），完成后 5 分钟自动清理内存对象。
 - **零临时文件与极低 SSD 读写**：`Stop` 钩子通过环境变量 `HACHIMIC_HOOK_PAYLOAD_B64` 纯内存传递载荷（零 `%TEMP%` 写入）；去重状态 `stop-hook-state.json` 仅保留最近 100 条会话 ID；`config.json` 带 `mtime/size` 内存缓存；游戏检测后台巡检无状态变化时零磁盘读取，无周期性日志写入。
 - 运行时配置保存在 Antigravity 的 `${PLUGIN_DATA}/config.json` 中，不污染仓库目录。

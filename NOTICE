@@ -1,0 +1,48 @@
+agy-hachimic (HachiMic Voice Plugin for Antigravity)
+Copyright 2026 agy-hachimic contributors
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+==============================================================================
+Third-Party Attributions
+==============================================================================
+
+1. HachiMic (Upstream Local TTS Studio)
+   Repository: https://github.com/Hajimi0721owo/HachiMic
+   License: Apache License 2.0
+
+   The directory `patches/hachimic-studio/studio/` redistributes 8 modified
+   Python source files originally from HachiMic's `studio/` package under the
+   terms of the Apache License 2.0. Prominent notices of modifications:
+
+   - renders.py: Added optional `skip_asr: bool = False` on `Job` (honored
+     only when `transient=True`) to skip blocking CPU SenseVoice ASR checks
+     for temporary voice briefings.
+   - cuda_preview.py: Relaxed reference audio length guard (`>= 36` frames)
+     and left-padded short reference tails to `Window.frames` so shorter
+     presets (e.g., bundled 4s `kimi`) can stream instead of falling back to
+     whole-segment output.
+   - server.py: Added Windows parent-process watchdog (`HACHIMIC_PARENT_PID`)
+     via `OpenProcess(SYNCHRONIZE)` + `WaitForSingleObject` so orphaned server
+     processes shut down cleanly and remove the `control` token when the host
+     exits.
+   - cuda_predictor.py: Added opt-in `VOICE_ENABLE_17B_GRAPH=1` support so
+     `Qwen3-TTS-12Hz-1.7B-Base` (`1b7`, hidden size 2048) can use residual
+     CUDA Graph acceleration alongside `Qwen3-TTS-12Hz-0.6B-Base` (`0b6`).
+   - cuda_talker.py: Parameterized `MainReplay` with `hidden_size` (1024/2048)
+     and `attention_limit` (`0` when `VOICE_LOW_VRAM_GRAPH=1`) to fit 1.7B
+     dual CUDA Graphs inside 8 GiB VRAM.
+   - settings.py: Allowed `cpu-06` to reuse an existing `cu128` Python runtime
+     when `VOICE_REUSE_CU128_FOR_CPU=1` and `runtimes/cpu` is absent.
+   - torch_engine.py: Added Windows CPU tuning (`VOICE_CPU_THREADS`,
+     `VOICE_CPU_ECORE_ONLY=1` via `GetSystemCpuSetInformation`, and
+     `VOICE_CPU_BELOW_NORMAL=1` via `SetPriorityClass`) and exposed tuning
+     telemetry via `TorchSpeech.cpu_tuning`.
+   - service.py: Reported `cuda_preview` for `cuda-17` when
+     `VOICE_ENABLE_17B_GRAPH=1`, plus `low_vram_graph` and `cpu_tuning` fields
+     in `/api/status`.
+
+2. Upstream Models (`Qwen3-TTS-12Hz-0.6B-Base`, `Qwen3-TTS-12Hz-1.7B-Base`,
+   and optional ASR `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`)
+   No model weights, tokenizers, or Python runtimes are bundled in this
+   repository. Users download models separately through HachiMic.

@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HachiMic 语音设置</title>
+  <style>
+    :root {
+      --bg-page: var(--color-background-primary, #f7f8fa);
+      --bg-card: var(--color-background-secondary, #ffffff);
+      --bg-subtle: var(--color-background-tertiary, #f0f2f6);
+      --bg-input: var(--color-background-primary, #ffffff);
+      --border: var(--color-border-primary, #e1e5ed);
+      --border-strong: #c5ccd8;
+      --text-primary: var(--color-text-primary, #141821);
+      --text-secondary: var(--color-text-secondary, #4b5563);
+      --text-muted: var(--color-text-tertiary, #6b7280);
+
+      --accent: #3b5bff;
+      --accent-hover: #2c49e0;
+      --accent-soft: rgba(59, 91, 255, 0.1);
+      --accent-border: rgba(59, 91, 255, 0.45);
+      --accent-text: #ffffff;
+
+      --ok: var(--color-text-success, #137333);
+      --ok-bg: rgba(19, 115, 51, 0.11);
+      --warn: #b45309;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --err: var(--color-text-danger, #c5221f);
+      --err-bg: rgba(197, 34, 31, 0.11);
+      --off: #5f6672;
+      --off-bg: rgba(95, 102, 114, 0.12);
+
+      --font-ui: var(--font-sans, "Segoe UI Variable", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif);
+      --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 9px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-page: var(--color-background-primary, #111318);
+        --bg-card: var(--color-background-secondary, #181b22);
+        --bg-subtle: var(--color-background-tertiary, #202530);
+        --bg-input: var(--color-background-primary, #111318);
+        --border: var(--color-border-primary, #2b313e);
+        --border-strong: #3d4657;
+        --text-primary: var(--color-text-primary, #f3f5f9);
+        --text-secondary: var(--color-text-secondary, #b3bccb);
+        --text-muted: var(--color-text-tertiary, #8e98aa);
+
+        --accent: #5c7cfa;
+        --accent-hover: #748ffc;
+        --accent-soft: rgba(92, 124, 250, 0.16);
+        --accent-border: rgba(92, 124, 250, 0.55);
+
+        --ok: #4ade80;
+        --ok-bg: rgba(74, 222, 128, 0.15);
+        --warn: #fbbf24;
+        --warn-bg: rgba(251, 191, 36, 0.15);
+        --err: #f87171;
+        --err-bg: rgba(248, 113, 113, 0.15);
+        --off: #9aa3b2;
+        --off-bg: rgba(154, 163, 178, 0.16);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg-page: var(--color-background-primary, #111318);
+      --bg-card: var(--color-background-secondary, #181b22);
+      --bg-subtle: var(--color-background-tertiary, #202530);
+      --bg-input: var(--color-background-primary, #111318);
+      --border: var(--color-border-primary, #2b313e);
+      --border-strong: #3d4657;
+      --text-primary: var(--color-text-primary, #f3f5f9);
+      --text-secondary: var(--color-text-secondary, #b3bccb);
+      --text-muted: var(--color-text-tertiary, #8e98aa);
+
+      --accent: #5c7cfa;
+      --accent-hover: #748ffc;
+      --accent-soft: rgba(92, 124, 250, 0.16);
+      --accent-border: rgba(92, 124, 250, 0.55);
+
+      --ok: #4ade80;
+      --ok-bg: rgba(74, 222, 128, 0.15);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --err: #f87171;
+      --err-bg: rgba(248, 113, 113, 0.15);
+      --off: #9aa3b2;
+      --off-bg: rgba(154, 163, 178, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Top rail */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--off-bg);
+      color: var(--off);
+      white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .pill.is-ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .pill.is-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .pill.is-err {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    /* Toggle switch */
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 3px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .switch-wrap input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      position: relative;
+      transition: background 0.16s ease;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.16s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .switch-wrap input:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .switch-wrap input:checked + .switch-track::after {
+      transform: translateX(15px);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    /* Profile cards */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 76px;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .profile-card {
+      text-align: left;
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      font-family: inherit;
+    }
+
+    .profile-card:hover:not(:disabled) {
+      border-color: var(--accent-border);
+    }
+
+    .profile-card.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .profile-card:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .profile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .profile-name {
+      font-size: 13.5px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .profile-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .profile-model {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--off-bg);
+      color: var(--off);
+      white-space: nowrap;
+    }
+
+    .badge.is-ok {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .badge.is-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .badge.is-err {
+      background: var(--err-bg);
+      color: var(--err);
+    }
+
+    /* Engine telemetry bar */
+    .download-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .download-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .download-controls select {
+      flex: 1 1 180px;
+      min-width: 140px;
+      width: auto;
+      font-size: 12px;
+      padding: 5px 8px;
+    }
+
+    .download-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .download-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .download-log {
+      margin: 0;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 132px;
+      overflow-y: auto;
+    }
+
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .telemetry-items {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-item b {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Forms */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    input.mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--err);
+      border-color: rgba(197, 34, 31, 0.35);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--err-bg);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 11.5px;
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-text.is-ok {
+      color: var(--ok);
+    }
+
+    .status-text.is-err {
+      color: var(--err);
+    }
+
+    .status-text.is-warn {
+      color: var(--warn);
+    }
+
+    /* Metrics grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+
+    .auto-note {
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .auto-note.is-err {
+      background: var(--err-bg);
+      color: var(--err);
+      border-color: rgba(197, 34, 31, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">HachiMic 语音设置</div>
+          <div class="brand-sub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="servicePill">
+          <span class="pill-dot"></span>
+          <span id="servicePillText">检测中…</span>
+        </span>
+        <label class="switch-wrap" title="全局语音简报总开关">
+          <input type="checkbox" id="enabledToggle" checked />
+          <span class="switch-track"></span>
+          <span id="enabledLabel">播报开启</span>
+        </label>
+        <button class="btn btn-sm" id="refreshBtn" type="button">刷新</button>
+      </div>
+    </header>
+
+    <!-- Model profile switching -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">模型档位切换</h2>
+          <p class="card-desc">两个本地模型同时保留，点击卡片即可一键切换并重启 HachiMic 服务</p>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <button class="profile-card" id="cardCuda06" data-profile="cuda-06" type="button">
+          <div class="profile-top">
+            <span class="profile-name">GPU <span class="profile-code">cuda-06</span></span>
+            <span class="badge" id="badgeCuda06">未安装</span>
+          </div>
+          <div class="profile-model">Qwen3-TTS-12Hz-0.6B-Base</div>
+          <div class="profile-meta">响应最快、显存占用低 · 推荐日常简报</div>
+        </button>
+
+        <button class="profile-card" id="cardCuda17" data-profile="cuda-17" type="button">
+          <div class="profile-top">
+            <span class="profile-name">GPU <span class="profile-code">cuda-17</span></span>
+            <span class="badge" id="badgeCuda17">未安装</span>
+          </div>
+          <div class="profile-model">Qwen3-TTS-12Hz-1.7B-Base</div>
+          <div class="profile-meta">音色质感与情感表现更细腻 · 显存占用较高</div>
+        </button>
+
+        <button class="profile-card" id="cardCpu06" data-profile="cpu-06" type="button">
+          <div class="profile-top">
+            <span class="profile-name">CPU <span class="profile-code">cpu-06</span></span>
+            <span class="badge" id="badgeCpu06">未安装</span>
+          </div>
+          <div class="profile-model">Qwen3-TTS-12Hz-0.6B-Base</div>
+          <div class="profile-meta">0 显存占用 · 绑定能效核 4 线程 · 低优先级整段合成 · 游戏首选</div>
+        </button>
+      </div>
+
+      <div class="download-bar">
+        <div class="download-controls">
+          <span class="download-label">下载模型</span>
+          <select id="downloadModelSelect" title="选择要下载的模型档位">
+            <option value="cuda-06">Qwen3-TTS-12Hz-0.6B-Base（NVIDIA GPU，含 cpu-06 共用，约 2.52 GB）</option>
+            <option value="cuda-17">Qwen3-TTS-12Hz-1.7B-Base（NVIDIA GPU，约 4.54 GB）</option>
+            <option value="both">两个 GPU 模型都下载（含 cpu-06 共用，约 7.06 GB）</option>
+            <option value="cpu-06">Qwen3-TTS-12Hz-0.6B-Base（仅无独显电脑，与 cuda-06 共用模型）</option>
+          </select>
+          <select id="downloadSourceSelect" title="选择下载源" style="flex: 0 1 175px;">
+            <option value="modelscope">ModelScope 国内镜像</option>
+            <option value="auto">默认源（Hugging Face）</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="downloadModelBtn" type="button">下载模型</button>
+          <button class="btn btn-sm btn-danger" id="cancelDownloadBtn" type="button" hidden>取消下载</button>
+        </div>
+        <div class="download-progress" id="downloadProgressBox" hidden>
+          <div class="status-text" id="downloadStatusText">准备中…</div>
+          <pre class="download-log" id="downloadLog"></pre>
+        </div>
+      </div>
+
+      <div class="telemetry-bar">
+        <div class="telemetry-items">
+          <span class="telemetry-item">CUDA Graph: <b id="statCudaGraph">-</b></span>
+          <span class="telemetry-item">Main Graph: <b id="statMainGraph">-</b></span>
+          <span class="telemetry-item">图模式: <b id="statGraphMode">-</b></span>
+          <span class="telemetry-item">传输: <b id="statTransferMode">-</b></span>
+          <span class="telemetry-item">流式预览: <b id="statPreview">-</b></span>
+          <span class="telemetry-item">模型载入: <b id="statLoaded">-</b></span>
+          <span class="telemetry-item" id="statCpuWrap" hidden>CPU 绑定: <b id="statCpuTuning">-</b></span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm" id="openStudioBtn" type="button" title="在浏览器中打开上游 HachiMic 功能网页">打开工作室网页</button>
+          <button class="btn btn-sm btn-primary" id="startSvcBtn" type="button">启动服务</button>
+          <button class="btn btn-sm" id="warmupSvcBtn" type="button">预热模型</button>
+          <button class="btn btn-sm btn-danger" id="stopSvcBtn" type="button">停止服务</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Automatic Game Mode -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">自动游戏模式（零显存避让）</h2>
+          <p class="card-desc">检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位</p>
+        </div>
+        <div class="top-actions">
+          <span class="pill" id="gameStatusPill">
+            <span class="pill-dot"></span>
+            <span id="gameStatusText">未检测到游戏</span>
+          </span>
+          <label class="switch-wrap">
+            <input type="checkbox" id="autoGameModeToggle" checked />
+            <span class="switch-track"></span>
+            <span id="autoGameModeLabel">自动开启</span>
+          </label>
+          <button class="btn btn-sm" id="probeGameBtn" type="button">立即检测</button>
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="gameDetectFullscreen" checked />
+        <span>自动检测全屏独占游戏（DirectX 全屏）</span>
+      </label>
+
+      <div class="field">
+        <label for="gameProcessList">游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）</label>
+        <textarea id="gameProcessList" placeholder="Cyberpunk2077.exe&#10;EldenRing.exe&#10;YuanShen.exe"></textarea>
+        <div class="hint">
+          防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。
+        </div>
+      </div>
+    </section>
+
+    <!-- Independent streaming & VRAM acceleration switches -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">传输与显存加速（0.6B / 1.7B 通用）</h2>
+          <p class="card-desc">与模型档位完全解耦，可按需独立开关</p>
+        </div>
+      </div>
+
+      <div class="telemetry-bar" style="align-items: flex-start; flex-direction: column; gap: 10px; padding: 11px 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+          <div>
+            <div style="font-size: 13px; font-weight: 600;">流式传输边算边播</div>
+            <div class="hint">开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。</div>
+          </div>
+          <label class="switch-wrap" style="flex-shrink: 0;">
+            <input type="checkbox" id="streamingPlaybackToggle" checked />
+            <span class="switch-track"></span>
+            <span id="streamingPlaybackLabel">开启</span>
+          </label>
+        </div>
+
+        <div style="width: 100%; height: 1px; background: var(--border);"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+          <div>
+            <div style="font-size: 13px; font-weight: 600;">省显存版 CUDA Graph 捕获</div>
+            <div class="hint">推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。</div>
+          </div>
+          <label class="switch-wrap" style="flex-shrink: 0;">
+            <input type="checkbox" id="lowVramGraphToggle" checked />
+            <span class="switch-track"></span>
+            <span id="lowVramGraphLabel">省显存</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auto-start & paths -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">启动方式与路径配置</h2>
+          <p class="card-desc">选择是否随 Antigravity 启动自动拉起 HachiMic 服务；关闭时可手动一键开启</p>
+        </div>
+        <span class="badge" id="autoModeBadge">手动模式</span>
+      </div>
+
+      <div class="telemetry-bar" style="padding: 10px 12px;">
+        <div style="flex: 1 1 220px;">
+          <div style="font-size: 13px; font-weight: 600;">随 Antigravity 启动自动拉起服务</div>
+          <div class="hint">开启后，Antigravity 与插件启动或播报时若服务离线将静默拉起；关闭后改为手动控制。</div>
+        </div>
+        <div class="btn-row" style="flex-shrink: 0;">
+          <button class="btn btn-sm btn-primary" id="manualStartBtn" type="button">一键启动服务</button>
+          <label class="switch-wrap" style="flex-shrink: 0;">
+            <input type="checkbox" id="autoStartWithAgyToggle" />
+            <span class="switch-track"></span>
+            <span id="autoStartWithAgyLabel">手动启动</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="autoStartPath">HachiMic 安装路径（用于自启、手动启动、下载模型与切换）</label>
+          <span class="badge" id="pathCheckBadge">未配置</span>
+        </div>
+        <div class="input-group">
+          <input type="text" id="autoStartPath" class="mono" placeholder="例如 C:\path\to\HachiMic" />
+          <button class="btn btn-sm" id="fillDetectedBtn" type="button">填入检测路径</button>
+          <button class="btn btn-sm" id="clearPathBtn" type="button">清空</button>
+        </div>
+        <div class="hint" id="pathHint">
+          填入包含 <code>launcher.py</code> / <code>voice.cmd</code> 的目录并保存。是否自动随 Antigravity 启动由上方开关单独控制。
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="voiceHome">数据目录（VOICE_HOME）</label>
+          <input type="text" id="voiceHome" class="mono" placeholder="%LOCALAPPDATA%\HachiMic" />
+        </div>
+        <div class="field">
+          <label for="voicePort">本地端口（VOICE_PORT）</label>
+          <input type="number" id="voicePort" class="mono" min="1" max="65535" value="8794" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="defaultVoice">默认音色 ID</label>
+          <select id="defaultVoice">
+            <option value="kimi">kimi（预设音色1-哈基米）</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content: flex-end; padding-bottom: 6px;">
+          <label class="check-row">
+            <input type="checkbox" id="warmupOnStart" checked />
+            <span>启动服务后立即预热模型到显存</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="auto-note" id="autoStartNote" hidden></div>
+
+      <div class="footer-bar">
+        <span class="status-text" id="saveStatus">就绪</span>
+        <button class="btn btn-primary" id="saveBtn" type="button">保存配置</button>
+      </div>
+    </section>
+
+    <!-- Live benchmark -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">实时流式试听测速</h2>
+          <p class="card-desc">直接通过 HTTP + 流式 PCM 播放一句短文，对比不同档位的首包开口延迟</p>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="testText" value="你好，极速流式语音已经准备就绪啦。" placeholder="输入一句简短中文进行试听测速" />
+        <button class="btn btn-primary" id="testSpeakBtn" type="button">试听并测速</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">交付方式</div>
+          <div class="metric-value" id="mDelivery">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">首包延迟</div>
+          <div class="metric-value" id="mFirstPcm">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">总耗时</div>
+          <div class="metric-value" id="mTotal">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">音频时长</div>
+          <div class="metric-value" id="mDuration">-</div>
+        </div>
+      </div>
+      <div class="status-text" id="testStatus"></div>
+    </section>
+  </div>
+
+  <script>
+    const isEmbedded = window.parent && window.parent !== window;
+    let nextId = 1;
+    const pending = new Map();
+    let appState = null;
+    let busy = false;
+    let downloadPollTimer = null;
+    let downloadModelInitialized = false;
+
+    const el = {
+      servicePill: document.getElementById("servicePill"),
+      servicePillText: document.getElementById("servicePillText"),
+      enabledToggle: document.getElementById("enabledToggle"),
+      enabledLabel: document.getElementById("enabledLabel"),
+      refreshBtn: document.getElementById("refreshBtn"),
+
+      cardCuda06: document.getElementById("cardCuda06"),
+      cardCuda17: document.getElementById("cardCuda17"),
+      cardCpu06: document.getElementById("cardCpu06"),
+      badgeCuda06: document.getElementById("badgeCuda06"),
+      badgeCuda17: document.getElementById("badgeCuda17"),
+      badgeCpu06: document.getElementById("badgeCpu06"),
+
+      statCudaGraph: document.getElementById("statCudaGraph"),
+      statMainGraph: document.getElementById("statMainGraph"),
+      statGraphMode: document.getElementById("statGraphMode"),
+      statTransferMode: document.getElementById("statTransferMode"),
+      statPreview: document.getElementById("statPreview"),
+      statLoaded: document.getElementById("statLoaded"),
+      statCpuWrap: document.getElementById("statCpuWrap"),
+      statCpuTuning: document.getElementById("statCpuTuning"),
+      downloadModelSelect: document.getElementById("downloadModelSelect"),
+      downloadSourceSelect: document.getElementById("downloadSourceSelect"),
+      downloadModelBtn: document.getElementById("downloadModelBtn"),
+      cancelDownloadBtn: document.getElementById("cancelDownloadBtn"),
+      downloadProgressBox: document.getElementById("downloadProgressBox"),
+      downloadStatusText: document.getElementById("downloadStatusText"),
+      downloadLog: document.getElementById("downloadLog"),
+      openStudioBtn: document.getElementById("openStudioBtn"),
+      startSvcBtn: document.getElementById("startSvcBtn"),
+      warmupSvcBtn: document.getElementById("warmupSvcBtn"),
+      stopSvcBtn: document.getElementById("stopSvcBtn"),
+
+      gameStatusPill: document.getElementById("gameStatusPill"),
+      gameStatusText: document.getElementById("gameStatusText"),
+      autoGameModeToggle: document.getElementById("autoGameModeToggle"),
+      autoGameModeLabel: document.getElementById("autoGameModeLabel"),
+      probeGameBtn: document.getElementById("probeGameBtn"),
+      gameDetectFullscreen: document.getElementById("gameDetectFullscreen"),
+      gameProcessList: document.getElementById("gameProcessList"),
+
+      streamingPlaybackToggle: document.getElementById("streamingPlaybackToggle"),
+      streamingPlaybackLabel: document.getElementById("streamingPlaybackLabel"),
+      lowVramGraphToggle: document.getElementById("lowVramGraphToggle"),
+      lowVramGraphLabel: document.getElementById("lowVramGraphLabel"),
+
+      autoModeBadge: document.getElementById("autoModeBadge"),
+      autoStartWithAgyToggle: document.getElementById("autoStartWithAgyToggle"),
+      autoStartWithAgyLabel: document.getElementById("autoStartWithAgyLabel"),
+      manualStartBtn: document.getElementById("manualStartBtn"),
+      pathCheckBadge: document.getElementById("pathCheckBadge"),
+      autoStartPath: document.getElementById("autoStartPath"),
+      fillDetectedBtn: document.getElementById("fillDetectedBtn"),
+      clearPathBtn: document.getElementById("clearPathBtn"),
+      pathHint: document.getElementById("pathHint"),
+      voiceHome: document.getElementById("voiceHome"),
+      voicePort: document.getElementById("voicePort"),
+      defaultVoice: document.getElementById("defaultVoice"),
+      warmupOnStart: document.getElementById("warmupOnStart"),
+      autoStartNote: document.getElementById("autoStartNote"),
+      saveStatus: document.getElementById("saveStatus"),
+      saveBtn: document.getElementById("saveBtn"),
+
+      testText: document.getElementById("testText"),
+      testSpeakBtn: document.getElementById("testSpeakBtn"),
+      mDelivery: document.getElementById("mDelivery"),
+      mFirstPcm: document.getElementById("mFirstPcm"),
+      mTotal: document.getElementById("mTotal"),
+      mDuration: document.getElementById("mDuration"),
+      testStatus: document.getElementById("testStatus"),
+    };
+
+    function applyTheme(ctx) {
+      if (!ctx) return;
+      if (ctx.theme) {
+        document.documentElement.dataset.theme = ctx.theme;
+        document.documentElement.style.colorScheme = ctx.theme;
+      }
+      if (ctx.styles && ctx.styles.variables) {
+        for (const [k, v] of Object.entries(ctx.styles.variables)) {
+          if (typeof v === "string") {
+            document.documentElement.style.setProperty(k, v);
+          }
+        }
+      }
+    }
+
+    function sendRequest(method, params) {
+      return new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+      });
+    }
+
+    function sendNotification(method, params) {
+      window.parent.postMessage(
+        params === undefined ? { jsonrpc: "2.0", method } : { jsonrpc: "2.0", method, params },
+        "*"
+      );
+    }
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+      if (msg.id !== undefined && msg.method === "ping") {
+        window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+        return;
+      }
+      if (msg.id !== undefined && pending.has(msg.id)) {
+        const { resolve, reject } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || "RPC error"));
+        else resolve(msg.result);
+        return;
+      }
+      if (msg.method === "ui/notifications/host-context-changed") {
+        applyTheme(msg.params);
+      } else if (msg.method === "ui/notifications/tool-result") {
+        const sc = msg.params && msg.params.structuredContent;
+        if (sc && sc.config && sc.status) {
+          renderState(sc, false);
+        }
+      }
+    });
+
+    function setSaveStatus(text, kind = "") {
+      el.saveStatus.textContent = text;
+      el.saveStatus.className = "status-text" + (kind ? ` is-${kind}` : "");
+    }
+
+    function setBusy(flag, statusText = "") {
+      busy = flag;
+      const controls = [
+        el.cardCuda06,
+        el.cardCuda17,
+        el.cardCpu06,
+        el.openStudioBtn,
+        el.startSvcBtn,
+        el.warmupSvcBtn,
+        el.stopSvcBtn,
+        el.saveBtn,
+        el.testSpeakBtn,
+        el.refreshBtn,
+        el.streamingPlaybackToggle,
+        el.lowVramGraphToggle,
+        el.autoGameModeToggle,
+        el.probeGameBtn,
+        el.autoStartWithAgyToggle,
+        el.manualStartBtn,
+      ];
+      for (const c of controls) c.disabled = flag;
+      if (statusText) setSaveStatus(statusText, "warn");
+    }
+
+    function syncAutoStartControls(running) {
+      const autoOn = Boolean(el.autoStartWithAgyToggle.checked);
+      el.autoStartWithAgyLabel.textContent = autoOn ? "随 AGY 自启" : "手动启动";
+      el.manualStartBtn.hidden = autoOn;
+      el.startSvcBtn.hidden = autoOn;
+      el.manualStartBtn.disabled = busy || Boolean(running);
+      el.manualStartBtn.textContent = running ? "服务运行中" : "一键启动服务";
+      el.startSvcBtn.disabled = busy || Boolean(running);
+    }
+
+    function updatePathBadges(paths) {
+      const autoOn = Boolean(el.autoStartWithAgyToggle.checked);
+      const typed = el.autoStartPath.value.trim();
+      el.autoModeBadge.textContent = autoOn ? "无感自启" : "手动模式";
+      el.autoModeBadge.className = "badge" + (autoOn ? " is-ok" : "");
+      if (!typed) {
+        el.pathCheckBadge.textContent = "未配置";
+        el.pathCheckBadge.className = "badge";
+        return;
+      }
+      if (paths && paths.autoStartRoot === typed) {
+        if (paths.autoStartLauncherExists) {
+          el.pathCheckBadge.textContent = "路径有效";
+          el.pathCheckBadge.className = "badge is-ok";
+        } else {
+          el.pathCheckBadge.textContent = "未找到 launcher.py";
+          el.pathCheckBadge.className = "badge is-err";
+        }
+      } else {
+        el.pathCheckBadge.textContent = "待保存校验";
+        el.pathCheckBadge.className = "badge";
+      }
+    }
+
+    function renderVoices(voices, selectedId) {
+      const list = Array.isArray(voices) && voices.length > 0
+        ? voices
+        : [{ id: selectedId || "kimi", name: "预设音色1-哈基米" }];
+      const current = selectedId || "kimi";
+      el.defaultVoice.innerHTML = "";
+      let found = false;
+      for (const v of list) {
+        const opt = document.createElement("option");
+        opt.value = v.id;
+        opt.textContent = v.name ? `${v.id}（${v.name}）` : v.id;
+        if (v.id === current) found = true;
+        el.defaultVoice.appendChild(opt);
+      }
+      if (!found) {
+        const opt = document.createElement("option");
+        opt.value = current;
+        opt.textContent = current;
+        el.defaultVoice.appendChild(opt);
+      }
+      el.defaultVoice.value = current;
+    }
+
+    function renderMetrics(m) {
+      if (!m) return;
+      el.mDelivery.textContent = m.delivery || "-";
+      el.mFirstPcm.textContent = m.first_pcm_ms != null ? `${m.first_pcm_ms} ms` : "-";
+      el.mTotal.textContent = m.total_ms != null ? `${m.total_ms} ms` : "-";
+      el.mDuration.textContent = m.duration != null ? `${m.duration} s` : "-";
+    }
+
+    function renderState(state, preserveInputs = false) {
+      appState = state;
+      const cfg = state.config || {};
+      const status = state.status || {};
+      const paths = state.paths || {};
+      const installed = Array.isArray(status.installedProfiles) ? status.installedProfiles : [];
+
+      // Service status pill
+      if (status.running) {
+        el.servicePill.className = "pill is-ok";
+        el.servicePillText.textContent = `运行中 · ${status.profile || "?"}`;
+      } else {
+        el.servicePill.className = "pill";
+        el.servicePillText.textContent = "未运行";
+      }
+
+      // Global toggle
+      const enabled = cfg.enabled !== false;
+      el.enabledToggle.checked = enabled;
+      el.enabledLabel.textContent = enabled ? "播报开启" : "已暂停";
+
+      // Profile cards
+      const is06Installed = installed.includes("cuda-06");
+      const is17Installed = installed.includes("cuda-17");
+      const isCpu06Installed = installed.includes("cpu-06");
+      const active = status.profile || null;
+
+      el.cardCuda06.classList.toggle("is-active", active === "cuda-06");
+      el.cardCuda17.classList.toggle("is-active", active === "cuda-17");
+      el.cardCpu06.classList.toggle("is-active", active === "cpu-06");
+      el.badgeCuda06.textContent = active === "cuda-06" ? "当前使用" : is06Installed ? "已安装" : "未安装";
+      el.badgeCuda06.className =
+        "badge" + (active === "cuda-06" ? " is-accent" : is06Installed ? " is-ok" : "");
+      el.badgeCuda17.textContent = active === "cuda-17" ? "当前使用" : is17Installed ? "已安装" : "未安装";
+      el.badgeCuda17.className =
+        "badge" + (active === "cuda-17" ? " is-accent" : is17Installed ? " is-ok" : "");
+      el.badgeCpu06.textContent = active === "cpu-06" ? "当前使用" : isCpu06Installed ? "已就绪" : "未安装";
+      el.badgeCpu06.className =
+        "badge" + (active === "cpu-06" ? " is-accent" : isCpu06Installed ? " is-ok" : "");
+
+      // Telemetry
+      const streamOn = cfg.streamingPlayback !== false;
+      const lowVramOn = cfg.lowVramGraph !== false;
+      el.statCudaGraph.textContent = status.cuda_graph || "off";
+      el.statMainGraph.textContent = status.main_graph || "off";
+      el.statGraphMode.textContent = status.running
+        ? status.low_vram_graph ? "省显存" : "完整"
+        : lowVramOn ? "省显存" : "完整";
+      el.statTransferMode.textContent = active === "cpu-06" ? "整段 (CPU)" : streamOn ? "流式" : "整段";
+      el.statPreview.textContent = status.cuda_preview ? "可用" : "关闭";
+      el.statLoaded.textContent = status.loaded ? "已载入" : "未载入";
+
+      if (active === "cpu-06" && status.cpu_tuning) {
+        const ct = status.cpu_tuning;
+        const ec = Array.isArray(ct.ecore_ids) && ct.ecore_ids.length > 0
+          ? `能效核 [${ct.ecore_ids.join(",")}]`
+          : "全部核心";
+        el.statCpuWrap.hidden = false;
+        el.statCpuTuning.textContent = `${ec} · ${ct.threads}线程 · ${ct.priority}`;
+      } else {
+        el.statCpuWrap.hidden = true;
+      }
+
+      el.streamingPlaybackToggle.checked = streamOn;
+      el.streamingPlaybackLabel.textContent = streamOn ? "流式" : "整段";
+      el.lowVramGraphToggle.checked = lowVramOn;
+      el.lowVramGraphLabel.textContent = lowVramOn ? "省显存" : "完整";
+
+      // Game mode status
+      const autoGame = cfg.autoGameMode !== false;
+      const gs = state.gameState || {};
+      el.autoGameModeToggle.checked = autoGame;
+      el.autoGameModeLabel.textContent = autoGame ? "自动开启" : "已关闭";
+      if (!autoGame) {
+        el.gameStatusPill.className = "pill";
+        el.gameStatusText.textContent = "检测已关闭";
+      } else if (gs.inGame) {
+        el.gameStatusPill.className = "pill is-warn";
+        const suffix = gs.autoSwitched ? " · 已切 cpu-06" : "";
+        el.gameStatusText.textContent = `游戏中 (${gs.reason || "已检测"})${suffix}`;
+      } else {
+        el.gameStatusPill.className = "pill is-ok";
+        el.gameStatusText.textContent = "未检测到游戏";
+      }
+
+      el.warmupSvcBtn.disabled = busy || !status.running || status.loaded;
+      el.stopSvcBtn.disabled = busy || !status.running;
+
+      // Form fields
+      if (!preserveInputs) {
+        el.autoStartWithAgyToggle.checked = Boolean(cfg.autoStartWithAgy);
+        el.autoStartPath.value = cfg.autoStartPath || "";
+        el.voiceHome.value = cfg.voiceHome || "";
+        el.voicePort.value = cfg.voicePort || 8794;
+        el.warmupOnStart.checked = cfg.warmupOnStart !== false;
+        el.gameDetectFullscreen.checked = cfg.gameDetectFullscreen !== false;
+        el.gameProcessList.value = Array.isArray(cfg.gameProcessList)
+          ? cfg.gameProcessList.join("\n")
+          : "";
+        renderVoices(status.voices, cfg.defaultVoice || status.defaultVoice || "kimi");
+      }
+      syncAutoStartControls(status.running);
+      el.fillDetectedBtn.disabled = !paths.detectedRoot;
+      updatePathBadges(paths);
+
+      // Last auto-start status
+      const lastAuto = state.lastAutoStart;
+      if (lastAuto && lastAuto.reason) {
+        el.autoStartNote.hidden = false;
+        if (lastAuto.ok) {
+          el.autoStartNote.className = "auto-note";
+          el.autoStartNote.textContent = lastAuto.started
+            ? `最近一次自启成功（${lastAuto.reason}）`
+            : `最近一次检测：服务已在运行（${lastAuto.reason}）`;
+        } else {
+          el.autoStartNote.className = "auto-note is-err";
+          el.autoStartNote.textContent = `最近一次启动失败：${lastAuto.error || "未知错误"}`;
+        }
+      } else {
+        el.autoStartNote.hidden = true;
+      }
+
+      if (state.lastMetrics) {
+        renderMetrics(state.lastMetrics);
+      }
+
+      // Smart initial model selection
+      if (!downloadModelInitialized) {
+        downloadModelInitialized = true;
+        if (!is06Installed) el.downloadModelSelect.value = "cuda-06";
+        else if (!is17Installed) el.downloadModelSelect.value = "cuda-17";
+        else el.downloadModelSelect.value = "cuda-06";
+      }
+
+      renderModelInstall(state.modelInstall);
+    }
+
+    function stopDownloadPolling() {
+      if (downloadPollTimer) {
+        clearInterval(downloadPollTimer);
+        downloadPollTimer = null;
+      }
+    }
+
+    function ensureDownloadPolling() {
+      if (!isEmbedded || downloadPollTimer) return;
+      downloadPollTimer = setInterval(() => {
+        loadState(true);
+      }, 1500);
+    }
+
+    function renderModelInstall(mi) {
+      const info = mi || {};
+      const running = Boolean(info.running);
+      el.downloadModelBtn.disabled = busy || running;
+      el.downloadModelSelect.disabled = running;
+      el.downloadSourceSelect.disabled = running;
+      el.cancelDownloadBtn.hidden = !running;
+
+      const hasLogs = Array.isArray(info.logs) && info.logs.length > 0;
+      const showBox = running || hasLogs || Boolean(info.error);
+      el.downloadProgressBox.hidden = !showBox;
+
+      if (running) {
+        const step = info.totalSteps > 1 ? ` (${info.stepIndex}/${info.totalSteps})` : "";
+        el.downloadStatusText.textContent = `正在调用 voice.cmd 下载 ${info.currentProfile || info.model}${step}…`;
+        el.downloadStatusText.className = "status-text is-warn";
+        ensureDownloadPolling();
+      } else {
+        stopDownloadPolling();
+        if (info.ok === true) {
+          el.downloadStatusText.textContent = "模型下载完成，点击上方卡片即可切换使用。";
+          el.downloadStatusText.className = "status-text is-ok";
+        } else if (info.error) {
+          el.downloadStatusText.textContent = info.error;
+          el.downloadStatusText.className = "status-text is-err";
+        } else {
+          el.downloadStatusText.textContent = "";
+          el.downloadStatusText.className = "status-text";
+        }
+      }
+
+      if (showBox) {
+        el.downloadLog.textContent = hasLogs ? info.logs.join("\n") : "";
+        el.downloadLog.scrollTop = el.downloadLog.scrollHeight;
+      }
+    }
+
+    async function loadState(preserveInputs = false) {
+      if (!isEmbedded) return;
+      try {
+        const res = await sendRequest("tools/call", { name: "app_get_state", arguments: {} });
+        if (res && res.structuredContent) renderState(res.structuredContent, preserveInputs);
+      } catch (err) {
+        setSaveStatus("加载失败：" + err.message, "err");
+      }
+    }
+
+    async function saveConfig({ startIfConfigured = true, statusHint = "" } = {}) {
+      const payload = {
+        enabled: el.enabledToggle.checked,
+        autoStartWithAgy: el.autoStartWithAgyToggle.checked,
+        autoStartPath: el.autoStartPath.value.trim(),
+        voiceHome: el.voiceHome.value.trim(),
+        voicePort: Number.parseInt(el.voicePort.value, 10) || 8794,
+        defaultVoice: el.defaultVoice.value || "kimi",
+        warmupOnStart: el.warmupOnStart.checked,
+        streamingPlayback: el.streamingPlaybackToggle.checked,
+        lowVramGraph: el.lowVramGraphToggle.checked,
+        autoGameMode: el.autoGameModeToggle.checked,
+        gameDetectFullscreen: el.gameDetectFullscreen.checked,
+        gameProcessList: el.gameProcessList.value,
+        startIfConfigured,
+      };
+      if (!isEmbedded) {
+        setSaveStatus("预览模式：已模拟保存", "ok");
+        return;
+      }
+      setBusy(true, statusHint || "正在保存配置…");
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_save_settings",
+          arguments: payload,
+        });
+        const sc = res && res.structuredContent;
+        if (sc) renderState(sc, false);
+        if (sc && sc.autoStartResult && !sc.autoStartResult.ok) {
+          setSaveStatus("已保存，但重启/启动失败：" + sc.autoStartResult.error, "err");
+        } else if (sc && sc.restartedForGraphMode) {
+          setSaveStatus(`已切换为${payload.lowVramGraph ? "省显存" : "完整"}图捕获模式并重启服务`, "ok");
+        } else if (sc && sc.autoStartResult && sc.autoStartResult.started) {
+          setSaveStatus("配置已保存，已自动拉起 HachiMic 服务", "ok");
+        } else {
+          setSaveStatus("配置已保存", "ok");
+        }
+      } catch (err) {
+        setSaveStatus("保存失败：" + err.message, "err");
+      } finally {
+        setBusy(false);
+        if (appState) renderState(appState, true);
+      }
+    }
+
+    async function switchProfile(target) {
+      if (!isEmbedded) return;
+      setBusy(true, `正在切换到 ${target} 并重启服务…`);
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_switch_profile",
+          arguments: { profile: target, warmup: true },
+        });
+        const sc = res && res.structuredContent;
+        if (sc) renderState(sc, true);
+        if (res && res.isError) {
+          setSaveStatus("切换失败：" + (sc?.switchResult?.error || "未知错误"), "err");
+        } else {
+          setSaveStatus(`已切换到 ${target}（已触发预热）`, "ok");
+        }
+      } catch (err) {
+        setSaveStatus("切换失败：" + err.message, "err");
+      } finally {
+        setBusy(false);
+        if (appState) renderState(appState, true);
+      }
+    }
+
+    async function serviceControl(action) {
+      if (!isEmbedded) return;
+      const labels = {
+        start: "正在启动服务…",
+        stop: "正在停止服务…",
+        warmup: "正在触发预热…",
+        open_studio: "正在打开 HachiMic 工作室网页…",
+      };
+      setBusy(true, labels[action] || "执行中…");
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_service_control",
+          arguments: { action },
+        });
+        const sc = res && res.structuredContent;
+        if (sc) renderState(sc, true);
+        if (res && res.isError) {
+          setSaveStatus("操作失败：" + (sc?.actionResult?.error || "未知错误"), "err");
+        } else {
+          const okLabels = {
+            start: "服务已启动",
+            stop: "服务已停止",
+            warmup: "已触发模型预热",
+            open_studio: "已在浏览器打开 " + (sc?.actionResult?.url || "HachiMic 工作室"),
+          };
+          setSaveStatus(okLabels[action] || "操作完成", "ok");
+        }
+      } catch (err) {
+        setSaveStatus("操作失败：" + err.message, "err");
+      } finally {
+        setBusy(false);
+        if (appState) renderState(appState, true);
+      }
+    }
+
+    async function testSpeak() {
+      const text = el.testText.value.trim();
+      if (!text) return;
+      if (!isEmbedded) return;
+      setBusy(true);
+      el.testStatus.textContent = "正在流式合成并播放…";
+      el.testStatus.className = "status-text is-warn";
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_test_speak",
+          arguments: { text, voice: el.defaultVoice.value || "kimi" },
+        });
+        const sc = res && res.structuredContent;
+        if (sc && sc.state) renderState(sc.state, true);
+        const sr = sc && sc.speakResult;
+        if (sr && sr.ok && !sr.skipped) {
+          renderMetrics(sr);
+          el.testStatus.textContent = `播放完成 · 交付方式 ${sr.delivery} · 首包 ${sr.first_pcm_ms ?? "-"} ms`;
+          el.testStatus.className = "status-text is-ok";
+        } else if (sr && sr.skipped) {
+          el.testStatus.textContent = `已跳过：${sr.reason}`;
+          el.testStatus.className = "status-text is-warn";
+        } else {
+          el.testStatus.textContent = `试听失败：${sr?.error || "未知错误"}`;
+          el.testStatus.className = "status-text is-err";
+        }
+      } catch (err) {
+        el.testStatus.textContent = `试听失败：${err.message}`;
+        el.testStatus.className = "status-text is-err";
+      } finally {
+        setBusy(false);
+        if (appState) renderState(appState, true);
+      }
+    }
+
+    // Wire events
+    el.refreshBtn.addEventListener("click", () => loadState(false));
+    el.saveBtn.addEventListener("click", () => saveConfig({ startIfConfigured: true }));
+    el.enabledToggle.addEventListener("change", () => {
+      el.enabledLabel.textContent = el.enabledToggle.checked ? "播报开启" : "已暂停";
+      saveConfig({ startIfConfigured: false });
+    });
+    el.streamingPlaybackToggle.addEventListener("change", () => {
+      el.streamingPlaybackLabel.textContent = el.streamingPlaybackToggle.checked ? "流式" : "整段";
+      el.statTransferMode.textContent = el.streamingPlaybackToggle.checked ? "流式" : "整段";
+      saveConfig({ startIfConfigured: false, statusHint: "正在保存传输模式…" });
+    });
+    el.lowVramGraphToggle.addEventListener("change", () => {
+      el.lowVramGraphLabel.textContent = el.lowVramGraphToggle.checked ? "省显存" : "完整";
+      const running = Boolean(appState && appState.status && appState.status.running);
+      saveConfig({
+        startIfConfigured: false,
+        statusHint: running ? "正在应用图捕获模式并重启服务…" : "正在保存图捕获模式…",
+      });
+    });
+    el.cardCuda06.addEventListener("click", () => switchProfile("cuda-06"));
+    el.cardCuda17.addEventListener("click", () => switchProfile("cuda-17"));
+    el.cardCpu06.addEventListener("click", () => switchProfile("cpu-06"));
+    el.autoGameModeToggle.addEventListener("change", () => {
+      el.autoGameModeLabel.textContent = el.autoGameModeToggle.checked ? "自动开启" : "已关闭";
+      saveConfig({ startIfConfigured: false, statusHint: "正在更新自动游戏模式…" });
+    });
+    el.probeGameBtn.addEventListener("click", async () => {
+      if (!isEmbedded) return;
+      setBusy(true, "正在检测游戏状态…");
+      try {
+        const res = await sendRequest("tools/call", { name: "app_probe_game", arguments: {} });
+        if (res && res.structuredContent) renderState(res.structuredContent, true);
+        setSaveStatus("游戏状态检测完成", "ok");
+      } catch (err) {
+        setSaveStatus("检测失败：" + err.message, "err");
+      } finally {
+        setBusy(false);
+        if (appState) renderState(appState, true);
+      }
+    });
+    el.openStudioBtn.addEventListener("click", () => serviceControl("open_studio"));
+    el.startSvcBtn.addEventListener("click", () => serviceControl("start"));
+    el.autoStartWithAgyToggle.addEventListener("change", () => {
+      const running = Boolean(appState && appState.status && appState.status.running);
+      syncAutoStartControls(running);
+      updatePathBadges(appState && appState.paths);
+      saveConfig({
+        startIfConfigured: el.autoStartWithAgyToggle.checked,
+        statusHint: el.autoStartWithAgyToggle.checked
+          ? "正在开启随 Antigravity 自动启动…"
+          : "正在切换为手动启动模式…",
+      });
+    });
+    el.manualStartBtn.addEventListener("click", async () => {
+      if (!isEmbedded) return;
+      const typed = el.autoStartPath.value.trim();
+      const savedPath = (appState && appState.config && appState.config.autoStartPath) || "";
+      if (typed !== savedPath) {
+        await saveConfig({ startIfConfigured: false, statusHint: "正在保存路径并准备启动…" });
+      }
+      await serviceControl("start");
+    });
+    el.warmupSvcBtn.addEventListener("click", () => serviceControl("warmup"));
+    el.stopSvcBtn.addEventListener("click", () => serviceControl("stop"));
+    el.downloadModelBtn.addEventListener("click", async () => {
+      if (!isEmbedded) return;
+      const model = el.downloadModelSelect.value;
+      const source = el.downloadSourceSelect.value;
+      const installRoot = el.autoStartPath.value.trim();
+      el.downloadModelBtn.disabled = true;
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_install_model",
+          arguments: { model, source, installRoot },
+        });
+        const sc = res && res.structuredContent;
+        if (sc) renderState(sc, true);
+        if (res && res.isError) {
+          setSaveStatus("下载启动失败：" + (sc?.installResult?.error || "未知错误"), "err");
+        } else {
+          setSaveStatus(`已开始调用 voice.cmd 下载 ${model}…`, "warn");
+          ensureDownloadPolling();
+        }
+      } catch (err) {
+        setSaveStatus("下载启动失败：" + err.message, "err");
+      } finally {
+        if (appState) renderState(appState, true);
+      }
+    });
+    el.cancelDownloadBtn.addEventListener("click", async () => {
+      if (!isEmbedded) return;
+      el.cancelDownloadBtn.disabled = true;
+      try {
+        const res = await sendRequest("tools/call", {
+          name: "app_cancel_model_install",
+          arguments: {},
+        });
+        if (res && res.structuredContent) renderState(res.structuredContent, true);
+        setSaveStatus("已请求取消模型下载", "warn");
+      } catch (err) {
+        setSaveStatus("取消失败：" + err.message, "err");
+      } finally {
+        el.cancelDownloadBtn.disabled = false;
+      }
+    });
+    el.testSpeakBtn.addEventListener("click", testSpeak);
+
+    el.autoStartPath.addEventListener("input", () => updatePathBadges(appState && appState.paths));
+    el.fillDetectedBtn.addEventListener("click", () => {
+      if (appState && appState.paths && appState.paths.detectedRoot) {
+        el.autoStartPath.value = appState.paths.detectedRoot;
+        updatePathBadges(appState.paths);
+        setSaveStatus("已填入检测路径，点击「保存配置」生效", "warn");
+      }
+    });
+    el.clearPathBtn.addEventListener("click", () => {
+      el.autoStartPath.value = "";
+      updatePathBadges(appState && appState.paths);
+      setSaveStatus("已清空，保存后将恢复为手动启动模式", "warn");
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveConfig({ startIfConfigured: true });
+      }
+    });
+
+    (async () => {
+      if (!isEmbedded) {
+        renderState({
+          config: {
+            enabled: true,
+            autoStartWithAgy: false,
+            autoStartPath: "",
+            voiceHome: "C:\\Users\\demo\\AppData\\Local\\HachiMic",
+            voicePort: 8794,
+            defaultVoice: "kimi",
+            warmupOnStart: true,
+            streamingPlayback: true,
+            lowVramGraph: true,
+            autoGameMode: true,
+            gameDetectFullscreen: true,
+            gameProcessList: ["Cyberpunk2077.exe", "EldenRing.exe", "YuanShen.exe"],
+          },
+          paths: {
+            autoStartConfigured: false,
+            detectedRoot: "C:\\Users\\demo\\HachiMic",
+          },
+          status: {
+            running: true,
+            profile: "cuda-06",
+            installedProfiles: ["cuda-06", "cuda-17", "cpu-06"],
+            cuda_graph: "active",
+            main_graph: "active",
+            cuda_preview: true,
+            low_vram_graph: true,
+            cpu_tuning: null,
+            loaded: true,
+            voices: [{ id: "kimi", name: "预设音色1-哈基米" }],
+          },
+          gameState: {
+            watching: true,
+            inGame: false,
+            reason: null,
+            autoSwitched: false,
+          },
+          modelInstall: {
+            running: false,
+            logs: [],
+          },
+          lastMetrics: {
+            delivery: "stream",
+            first_pcm_ms: 520,
+            total_ms: 2800,
+            duration: 3.1,
+          },
+        });
+        setSaveStatus("独立预览模式");
+        return;
+      }
+
+      try {
+        const initRes = await sendRequest("ui/initialize", {
+          appInfo: { name: "HachiMic 语音设置", version: "0.3.0" },
+          appCapabilities: { availableDisplayModes: ["inline"] },
+          protocolVersion: "2026-01-26",
+        });
+        applyTheme(initRes && initRes.hostContext);
+        sendNotification("ui/notifications/initialized");
+        await loadState(false);
+      } catch (err) {
+        setSaveStatus("初始化失败：" + err.message, "err");
+      }
+    })();
+  </script>
+</body>
+</html>

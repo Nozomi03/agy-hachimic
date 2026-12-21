@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "hachimic_voice": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/hachimic-mcp-server.mjs",
+        "--data-dir=${PLUGIN_DATA}"
+      ],
+      "env": {
+        "VOICE_PORT": "8794",
+        "HACHIMIC_DEFAULT_VOICE": "kimi"
+      }
+    }
+  }
+}

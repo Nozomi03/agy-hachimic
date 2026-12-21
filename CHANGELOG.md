@@ -1,0 +1,36 @@
+# Changelog
+
+## 0.3.0
+
+- **Open-source release preparation (`agy-hachimic`)**:
+  - Removed all hardcoded local user/drive paths; added upstream-compatible `resolveDefaultVoiceHome()` / `_default_voice_home()`.
+  - Added Apache-2.0 `LICENSE`, `NOTICE`, `.gitignore`, `README.md`, `CHANGELOG.md`, and GitHub Actions CI (`.github/workflows/ci.yml`).
+  - Added simplified one-command installer (`install.ps1`) and interactive preflight AI installation runbook (`INSTALL_FOR_AGENT.md`).
+  - Standardized displayed model names on upstream names (`Qwen3-TTS-12Hz-0.6B-Base` / `Qwen3-TTS-12Hz-1.7B-Base`) while keeping HachiMic profile IDs (`cuda-06` / `cuda-17` / `cpu-06`).
+  - Bundled optional backend enhancement patches under `patches/` with safe backup/revert PowerShell script.
+  - Added portable CI-safe test suite under `tests/run-tests.mjs`.
+- **In-panel Model Downloader & Web Studio Launcher**:
+  - Added **Download Model** (`app_install_model` / `app_cancel_model_install`) calling upstream `voice.cmd` with ModelScope/Hugging Face selection, live rolling logs, and clean process-tree cancellation.
+  - Clarified that `cpu-06` shares `Qwen3-TTS-12Hz-0.6B-Base` (`tts06`) with `cuda-06` (no duplicate storage on NVIDIA GPU PCs).
+  - Added **Open Studio Web UI** button (`app_service_control` `open_studio`) with loopback-only URL validation and auto-start fallback.
+- **Explicit Auto-Start Toggle & Manual One-Click Start**:
+  - Added `autoStartWithAgy` switch decoupled from `autoStartPath`; shows one-click manual start buttons when off and hides them when on.
+- **Global `Stop` Hook Fallback & Low-I/O Polish**:
+  - Guarantees top-level sessions speak a brief summary even when the model skips lazy MCP tool calls.
+  - Eliminated `%TEMP%` payload files via in-memory `HACHIMIC_HOOK_PAYLOAD_B64` handoff.
+  - Includes anti-double-speak, subagent guard, duplicate-step deduplication (capped at 100 entries), and `ask_question` turn-segment boundary handling.
+  - Added `mtime`/`size` cache in `loadPluginConfig()` and idle read-skip in `GameModeController`.
+- **CPU E-core Mode (`cpu-06`) & Automatic Game Mode**:
+  - Zero-VRAM whole-segment synthesis pinned to Intel E-cores (4 threads, `BelowNormal` priority).
+  - Automatic D3D fullscreen + editable game `.exe` whitelist detection with hysteresis debounce and GPU profile restoration.
+- **Decoupled Streaming & Low-VRAM CUDA Graph Switches**:
+  - Unlocked dual CUDA Graph + sliding-window streaming for `Qwen3-TTS-12Hz-1.7B-Base` (`cuda-17`) on 8 GiB VRAM GPUs.
+  - Hot-toggleable streaming playback without service restart; auto-restart on low-VRAM graph toggle.
+- **GUI Settings Panel & Lifecycle Polish**:
+  - Sidebar-accessible MCP App settings UI with light/dark theme support and live latency benchmark widget.
+  - Silent `pythonw.exe` background launch (zero console/terminal popup).
+  - Auto-cleanup of stale services/zombie `control` files and host-exit watchdog shutdown.
+
+## 0.1.0
+
+- Initial local HachiMic voice briefing MCP plugin (`hachimic_speak_brief`, `hachimic_status`).

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run self-test suite
+        run: node tests/run-tests.mjs
+
+      - name: Verify installer and uninstaller
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "agy-hachimic-ci"
+          ./install.ps1 -TargetDir $target
+          if (-not (Test-Path (Join-Path $target "plugin.json"))) {
+            throw "Installer did not copy plugin.json"
+          }
+          ./install.ps1 -TargetDir $target -Uninstall
+          if (Test-Path $target) {
+            throw "Uninstaller did not remove target directory"
+          }

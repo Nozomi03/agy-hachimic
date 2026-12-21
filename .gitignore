@@ -1,0 +1,17 @@
+# Plugin runtime state
+.data/
+*.pid
+stop-hook-state.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / OS / Editor
+node_modules/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini

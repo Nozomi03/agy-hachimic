@@ -1,6 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -8,9 +10,11 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(__dirname, "..");
+const PLUGIN_MANIFEST_PATH = path.join(PLUGIN_ROOT, "plugin.json");
 const PLAYER_SCRIPT = path.join(__dirname, "pcm-stream-player.py");
 const GAME_WATCHER_SCRIPT = path.join(__dirname, "game-watcher.py");
-const SETTINGS_HTML_PATH = path.resolve(__dirname, "..", "resources", "settings.html");
+const SETTINGS_HTML_PATH = path.join(PLUGIN_ROOT, "resources", "settings.html");
 const APP_URI = "ui://agy-hachimic/settings.html";
 
 function resolveDefaultVoiceHome() {
@@ -110,6 +114,7 @@ const GAME_POLL_MS = Math.max(
 const DATA_DIR = parseDataDir(process.argv.slice(2));
 const CONFIG_FILE = path.join(DATA_DIR, "config.json");
 const SERVICE_PID_FILE = path.join(DATA_DIR, "service.pid");
+const UPDATE_META_FILE = path.join(DATA_DIR, "update-meta.json");
 
 function parseDataDir(argv) {
   for (let i = 0; i < argv.length; i++) {
@@ -157,12 +162,32 @@ function resolveInstallRoot(rawPath) {
   return normalized;
 }
 
+function isPathSameOrInside(candidatePath, rootPath) {
+  if (!candidatePath || !rootPath) return false;
+  try {
+    let cand = path.resolve(String(candidatePath)).replace(/[\\/]+$/, "");
+    let root = path.resolve(String(rootPath)).replace(/[\\/]+$/, "");
+    if (process.platform === "win32") {
+      cand = cand.toLowerCase();
+      root = root.toLowerCase();
+    }
+    return cand === root || cand.startsWith(root + path.sep);
+  } catch {
+    return false;
+  }
+}
+
 function defaultPluginConfig() {
+  const defaultRoot = resolveInstallRoot(ENV_HACHIMIC_ROOT);
+  const safeVoiceHome =
+    defaultRoot && isPathSameOrInside(ENV_VOICE_HOME, defaultRoot)
+      ? `${defaultRoot.replace(/[\\/]+$/, "")}-Data`
+      : ENV_VOICE_HOME;
   return {
     enabled: true,
     autoStartWithAgy: false,
-    autoStartPath: "",
-    voiceHome: ENV_VOICE_HOME,
+    autoStartPath: defaultRoot,
+    voiceHome: safeVoiceHome,
     voicePort: ENV_VOICE_PORT,
     defaultVoice: ENV_DEFAULT_VOICE,
     warmupOnStart: true,
@@ -399,6 +424,9 @@ function validatePaths(cfg = loadPluginConfig()) {
   const autoStartLauncherExists = autoStartRoot
     ? fs.existsSync(path.join(autoStartRoot, "launcher.py"))
     : false;
+  const voiceHomeConflictsWithRoot = Boolean(
+    effectiveRoot && cfg.voiceHome && isPathSameOrInside(cfg.voiceHome, effectiveRoot),
+  );
 
   return {
     autoStartConfigured,
@@ -407,6 +435,7 @@ function validatePaths(cfg = loadPluginConfig()) {
     detectedRoot,
     effectiveRoot,
     launcherExists,
+    voiceHomeConflictsWithRoot,
     runtimeExists: fs.existsSync(runtimePython),
     cliPythonExists: fs.existsSync(cliPython),
     voiceHomeExists: fs.existsSync(cfg.voiceHome),
@@ -1325,7 +1354,7 @@ class ModelInstallManager {
     }
   }
 
-  start({ model, source = "modelscope", installRoot = "" }, cfg = loadPluginConfig()) {
+  start({ model, source = "modelscope", installRoot = "", voiceHome = "" }, cfg = loadPluginConfig()) {
     if (this.state.running) {
       return {
         ok: false,
@@ -1349,6 +1378,15 @@ class ModelInstallManager {
         error: `未找到上游 ${entryName}，请先在下方填写有效的 HachiMic 安装路径。`,
       };
     }
+    const effectiveVoiceHome = String(voiceHome || "").trim() || cfg.voiceHome;
+    if (isPathSameOrInside(effectiveVoiceHome, resolvedRoot)) {
+      return {
+        ok: false,
+        error:
+          "数据目录（VOICE_HOME）不能与 HachiMic 程序目录相同或位于其内部，请把数据目录改为独立路径（例如在原路径后加 -Data 或使用默认 %LOCALAPPDATA%\\HachiMic）并保存后再下载。",
+      };
+    }
+    const runCfg = { ...cfg, voiceHome: effectiveVoiceHome };
 
     const profiles = model === "both" ? ["cuda-17", "cuda-06"] : [model];
     this.state = {
@@ -1367,7 +1405,7 @@ class ModelInstallManager {
       logs: [`[启动] ${entryPath} (${profiles.join(" -> ")}, 源: ${cleanSource})`],
     };
 
-    void this._runQueue(entryPath, resolvedRoot, profiles, cleanSource, cfg);
+    void this._runQueue(entryPath, resolvedRoot, profiles, cleanSource, runCfg);
     return { ok: true, started: true, profiles };
   }
 
@@ -1517,6 +1555,740 @@ function openUrlInBrowser(url) {
 
 const modelInstaller = new ModelInstallManager();
 
+// --- Plugin check-for-updates & hot-update manager ---
+
+const DEFAULT_REPO_SLUG = "Nozomi03/agy-hachimic";
+const DEFAULT_UPDATE_BRANCH = "main";
+const MAX_UPDATE_LOG_LINES = 20;
+const UPDATE_ROOT_FILES = [
+  "plugin.json",
+  "mcp_config.json",
+  "hooks.json",
+  "LICENSE",
+  "NOTICE",
+  "README.md",
+  "CHANGELOG.md",
+  "INSTALL_FOR_AGENT.md",
+  "install.ps1",
+  ".gitignore",
+];
+const UPDATE_DIRS = ["assets", "rules", "resources", "scripts", "patches", "tests"];
+const UPDATE_EXCLUDED_DIR_NAMES = new Set([".git", ".data", "__pycache__", "node_modules"]);
+const UPDATE_EXCLUDED_EXTS = new Set([".pyc", ".pyo", ".tmp", ".log"]);
+
+function parseGitHubRepoSlug(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  const match = /github\.com[/:]([^/\s]+\/[^/\s#?]+)/i.exec(rawUrl.trim());
+  if (!match) return "";
+  return match[1].replace(/\.git$/i, "").replace(/\/+$/, "");
+}
+
+function readLocalPluginInfo() {
+  const fallback = {
+    name: "agy-hachimic",
+    version: "0.3.0",
+    repoSlug: DEFAULT_REPO_SLUG,
+    repoUrl: `https://github.com/${DEFAULT_REPO_SLUG}`,
+    branch: DEFAULT_UPDATE_BRANCH,
+  };
+  try {
+    const manifest = JSON.parse(fs.readFileSync(PLUGIN_MANIFEST_PATH, "utf8"));
+    const repoCandidate = manifest?.repository?.url || manifest?.homepage || "";
+    const repoSlug = parseGitHubRepoSlug(repoCandidate) || fallback.repoSlug;
+    return {
+      name: typeof manifest?.name === "string" && manifest.name.trim() ? manifest.name.trim() : fallback.name,
+      version:
+        typeof manifest?.version === "string" && manifest.version.trim()
+          ? manifest.version.trim()
+          : fallback.version,
+      repoSlug,
+      repoUrl: `https://github.com/${repoSlug}`,
+      branch: DEFAULT_UPDATE_BRANCH,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function readUpdateMeta() {
+  try {
+    if (!fs.existsSync(UPDATE_META_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(UPDATE_META_FILE, "utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function compareSemver(a, b) {
+  const parse = (v) => {
+    const cleaned = String(v || "").trim().replace(/^v/i, "");
+    const [core, pre = ""] = cleaned.split("-", 2);
+    const nums = core.split(".").map((part) => {
+      const n = Number.parseInt(part, 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    });
+    while (nums.length < 3) nums.push(0);
+    return { nums: nums.slice(0, 3), pre };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if (pa.nums[i] > pb.nums[i]) return 1;
+    if (pa.nums[i] < pb.nums[i]) return -1;
+  }
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return pa.pre > pb.pre ? 1 : -1;
+}
+
+function parseLatestChangelogSection(markdown) {
+  if (typeof markdown !== "string" || !markdown.trim()) return "";
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const startIdx = lines.findIndex((line) => /^##\s+/.test(line.trim()));
+  if (startIdx === -1) {
+    return lines.slice(0, 18).join("\n").trim().slice(0, 1200);
+  }
+  const collected = [];
+  for (let i = startIdx; i < lines.length; i++) {
+    if (i > startIdx && /^##\s+/.test(lines[i].trim())) break;
+    collected.push(lines[i]);
+    if (collected.filter((l) => l.trim().length > 0).length >= 24) break;
+  }
+  const out = collected.join("\n").trim();
+  return out.length > 1200 ? out.slice(0, 1200) + "\n…" : out;
+}
+
+function buildUpdateUrls(localInfo) {
+  const override = (process.env.HACHIMIC_UPDATE_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (override) {
+    return {
+      manifestUrl: `${override}/plugin.json`,
+      commitUrl: `${override}/commits`,
+      changelogUrl: `${override}/CHANGELOG.md`,
+      zipUrl: `${override}/archive.zip`,
+    };
+  }
+  const { repoSlug, branch } = localInfo;
+  return {
+    manifestUrl: `https://raw.githubusercontent.com/${repoSlug}/${branch}/plugin.json`,
+    commitUrl: `https://api.github.com/repos/${repoSlug}/commits/${branch}`,
+    changelogUrl: `https://raw.githubusercontent.com/${repoSlug}/${branch}/CHANGELOG.md`,
+    zipUrl: `https://codeload.github.com/${repoSlug}/zip/refs/heads/${branch}`,
+  };
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${n} B`;
+}
+
+function requestWithRedirects(urlStr, { timeoutMs = 12000, headers = {}, maxRedirects = 5 } = {}) {
+  return new Promise((resolve, reject) => {
+    let parsed;
+    try {
+      parsed = new URL(urlStr);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    const lib = parsed.protocol === "http:" ? http : https;
+    const req = lib.request(
+      parsed,
+      {
+        method: "GET",
+        headers: {
+          "User-Agent": `agy-hachimic-updater/${readLocalPluginInfo().version}`,
+          Accept: "*/*",
+          ...headers,
+        },
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const status = res.statusCode || 0;
+        const loc = res.headers.location;
+        if ([301, 302, 303, 307, 308].includes(status) && loc) {
+          res.resume();
+          if (maxRedirects <= 0) {
+            reject(new Error("重定向次数过多"));
+            return;
+          }
+          const nextUrl = new URL(loc, parsed).toString();
+          resolve(requestWithRedirects(nextUrl, { timeoutMs, headers, maxRedirects: maxRedirects - 1 }));
+          return;
+        }
+        resolve(res);
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy(new Error(`请求超时 (${Math.round(timeoutMs / 1000)}s)`));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function fetchText(urlStr, { timeoutMs = 12000, headers = {} } = {}) {
+  const res = await requestWithRedirects(urlStr, { timeoutMs, headers });
+  const status = res.statusCode || 0;
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    res.on("data", (chunk) => chunks.push(chunk));
+    res.on("error", reject);
+    res.on("end", () => {
+      const body = Buffer.concat(chunks).toString("utf8");
+      if (status < 200 || status >= 300) {
+        reject(new Error(`HTTP ${status}`));
+        return;
+      }
+      resolve(body);
+    });
+  });
+}
+
+async function downloadFileWithProgress(urlStr, destPath, onProgress, { timeoutMs = 60000, maxRedirects = 5 } = {}) {
+  const res = await requestWithRedirects(urlStr, { timeoutMs, maxRedirects });
+  const status = res.statusCode || 0;
+  if (status < 200 || status >= 300) {
+    res.resume();
+    throw new Error(`下载压缩包失败 (HTTP ${status})`);
+  }
+  const totalBytes = Number.parseInt(String(res.headers["content-length"] || "0"), 10) || 0;
+  let receivedBytes = 0;
+  let lastEmit = 0;
+  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+  return new Promise((resolve, reject) => {
+    const out = fs.createWriteStream(destPath);
+    const fail = (err) => {
+      res.destroy();
+      out.destroy();
+      reject(err);
+    };
+    res.on("data", (chunk) => {
+      receivedBytes += chunk.length;
+      const now = Date.now();
+      if (onProgress && (now - lastEmit >= 80 || (totalBytes > 0 && receivedBytes >= totalBytes))) {
+        lastEmit = now;
+        onProgress({ receivedBytes, totalBytes });
+      }
+    });
+    res.on("error", fail);
+    out.on("error", fail);
+    out.on("finish", () => {
+      if (onProgress) onProgress({ receivedBytes, totalBytes });
+      resolve({ receivedBytes, totalBytes });
+    });
+    res.pipe(out);
+  });
+}
+
+function collectCleanPluginFiles(sourceDir) {
+  const entries = [];
+  for (const rel of UPDATE_ROOT_FILES) {
+    const src = path.join(sourceDir, rel);
+    try {
+      if (fs.existsSync(src) && fs.statSync(src).isFile()) {
+        entries.push({ src, rel });
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const walk = (absDir, relDir) => {
+    let items;
+    try {
+      items = fs.readdirSync(absDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const item of items) {
+      if (UPDATE_EXCLUDED_DIR_NAMES.has(item.name)) continue;
+      const absChild = path.join(absDir, item.name);
+      const relChild = path.join(relDir, item.name);
+      if (item.isDirectory()) {
+        walk(absChild, relChild);
+      } else if (item.isFile()) {
+        const ext = path.extname(item.name).toLowerCase();
+        if (UPDATE_EXCLUDED_EXTS.has(ext)) continue;
+        entries.push({ src: absChild, rel: relChild });
+      }
+    }
+  };
+  for (const dir of UPDATE_DIRS) {
+    const absDir = path.join(sourceDir, dir);
+    try {
+      if (fs.existsSync(absDir) && fs.statSync(absDir).isDirectory()) {
+        walk(absDir, dir);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return entries;
+}
+
+function findExtractedPluginRoot(extractDir) {
+  const direct = path.join(extractDir, "plugin.json");
+  if (fs.existsSync(direct)) return extractDir;
+  let items = [];
+  try {
+    items = fs.readdirSync(extractDir, { withFileTypes: true });
+  } catch {
+    return "";
+  }
+  for (const item of items) {
+    if (!item.isDirectory()) continue;
+    const candidate = path.join(extractDir, item.name);
+    if (fs.existsSync(path.join(candidate, "plugin.json"))) {
+      return candidate;
+    }
+  }
+  return "";
+}
+
+function extractZipArchive(zipPath, extractDir) {
+  fs.mkdirSync(extractDir, { recursive: true });
+  if (process.platform === "win32") {
+    const esc = (s) => String(s).replace(/'/g, "''");
+    const cmd = `Expand-Archive -LiteralPath '${esc(zipPath)}' -DestinationPath '${esc(extractDir)}' -Force`;
+    const res = spawnSync(
+      "powershell",
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+      { encoding: "utf8", windowsHide: true, timeout: 60000 },
+    );
+    if (res.status !== 0) {
+      const detail = (res.stderr || res.stdout || "").trim().split(/[\r\n]+/).pop() || `exit ${res.status}`;
+      throw new Error(`解压更新包失败：${detail}`);
+    }
+    return;
+  }
+  const res = spawnSync("unzip", ["-oq", zipPath, "-d", extractDir], {
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  if (res.status !== 0) {
+    const detail = (res.stderr || res.stdout || "").trim() || `exit ${res.status}`;
+    throw new Error(`解压更新包失败：${detail}`);
+  }
+}
+
+function copyFileAtomicSafe(src, dst) {
+  const dir = path.dirname(dst);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = path.join(dir, `.${path.basename(dst)}.${process.pid}.${Date.now()}.upd`);
+  try {
+    fs.copyFileSync(src, tmpPath);
+    fs.renameSync(tmpPath, dst);
+  } catch {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore
+    }
+    fs.copyFileSync(src, dst);
+  }
+}
+
+class PluginUpdateManager {
+  constructor() {
+    const info = readLocalPluginInfo();
+    const meta = readUpdateMeta();
+    this.state = {
+      checking: false,
+      updating: false,
+      status: "idle",
+      stageLabel: "",
+      progress: 0,
+      currentVersion: info.version,
+      remoteVersion: "",
+      remoteSha: "",
+      remoteCommitMessage: "",
+      remoteCommitDate: "",
+      localSha: typeof meta.installedSha === "string" ? meta.installedSha : "",
+      hasUpdate: false,
+      hasVersionUpdate: false,
+      hasCommitUpdate: false,
+      changelog: "",
+      repoUrl: info.repoUrl,
+      checkedAt: null,
+      startedAt: null,
+      finishedAt: null,
+      requiresRestart: false,
+      stoppedService: false,
+      updatedToVersion: "",
+      filesUpdated: 0,
+      error: "",
+      logs: [],
+    };
+  }
+
+  getState() {
+    return {
+      ...this.state,
+      logs: [...this.state.logs],
+    };
+  }
+
+  _pushLog(line) {
+    const clean = String(line || "").trim();
+    if (!clean) return;
+    this.state.logs.push(clean.slice(0, 220));
+    if (this.state.logs.length > MAX_UPDATE_LOG_LINES) {
+      this.state.logs.splice(0, this.state.logs.length - MAX_UPDATE_LOG_LINES);
+    }
+  }
+
+  async check() {
+    if (this.state.checking || this.state.updating) {
+      return { ok: true, busy: true, ...this.getState() };
+    }
+    const localInfo = readLocalPluginInfo();
+    const meta = readUpdateMeta();
+    const urls = buildUpdateUrls(localInfo);
+    const keepRestart = this.state.requiresRestart;
+    const keepUpdatedTo = this.state.updatedToVersion;
+
+    this.state.checking = true;
+    this.state.status = "checking";
+    this.state.stageLabel = "正在检查最新版本…";
+    this.state.currentVersion = localInfo.version;
+    this.state.localSha = typeof meta.installedSha === "string" ? meta.installedSha : "";
+    this.state.repoUrl = localInfo.repoUrl;
+    this.state.error = "";
+    this.state.progress = 0;
+
+    try {
+      const [manifestRes, commitRes, changelogRes] = await Promise.allSettled([
+        fetchText(urls.manifestUrl, { timeoutMs: 12000 }),
+        fetchText(urls.commitUrl, {
+          timeoutMs: 12000,
+          headers: { Accept: "application/vnd.github+json" },
+        }),
+        fetchText(urls.changelogUrl, { timeoutMs: 12000 }),
+      ]);
+
+      if (manifestRes.status !== "fulfilled") {
+        const reason = manifestRes.reason?.message || String(manifestRes.reason || "网络错误");
+        this.state.status = "error";
+        this.state.stageLabel = "检查更新失败";
+        this.state.error = `检查更新失败：无法连接 GitHub（${reason}）`;
+        this.state.checkedAt = new Date().toISOString();
+        return { ok: false, error: this.state.error, ...this.getState() };
+      }
+
+      let remoteManifest;
+      try {
+        remoteManifest = JSON.parse(manifestRes.value);
+      } catch {
+        this.state.status = "error";
+        this.state.stageLabel = "检查更新失败";
+        this.state.error = "检查更新失败：远端 plugin.json 格式无效。";
+        this.state.checkedAt = new Date().toISOString();
+        return { ok: false, error: this.state.error, ...this.getState() };
+      }
+
+      const remoteVersion = String(remoteManifest?.version || "").trim();
+      if (!remoteVersion) {
+        this.state.status = "error";
+        this.state.stageLabel = "检查更新失败";
+        this.state.error = "检查更新失败：远端 plugin.json 缺少 version 字段。";
+        this.state.checkedAt = new Date().toISOString();
+        return { ok: false, error: this.state.error, ...this.getState() };
+      }
+
+      let remoteSha = "";
+      let remoteCommitMessage = "";
+      let remoteCommitDate = "";
+      if (commitRes.status === "fulfilled") {
+        const commitObj = parseJsonSafe(commitRes.value);
+        if (commitObj && typeof commitObj === "object") {
+          remoteSha = typeof commitObj.sha === "string" ? commitObj.sha.trim() : "";
+          const rawMsg = commitObj.commit?.message || "";
+          remoteCommitMessage = String(rawMsg).split(/[\r\n]+/)[0].trim().slice(0, 120);
+          remoteCommitDate = String(commitObj.commit?.committer?.date || commitObj.commit?.author?.date || "").trim();
+        }
+      }
+
+      const changelog =
+        changelogRes.status === "fulfilled"
+          ? parseLatestChangelogSection(changelogRes.value)
+          : "";
+
+      const hasVersionUpdate = compareSemver(remoteVersion, localInfo.version) > 0;
+      const hasCommitUpdate = Boolean(this.state.localSha && remoteSha && this.state.localSha !== remoteSha);
+      const hasUpdate = hasVersionUpdate || hasCommitUpdate;
+
+      this.state.remoteVersion = remoteVersion;
+      this.state.remoteSha = remoteSha;
+      this.state.remoteCommitMessage = remoteCommitMessage;
+      this.state.remoteCommitDate = remoteCommitDate;
+      this.state.changelog = changelog;
+      this.state.hasVersionUpdate = hasVersionUpdate;
+      this.state.hasCommitUpdate = hasCommitUpdate;
+      this.state.hasUpdate = hasUpdate;
+      this.state.checkedAt = new Date().toISOString();
+      this.state.requiresRestart = keepRestart;
+      this.state.updatedToVersion = keepUpdatedTo;
+      this.state.status = hasUpdate ? "available" : "up_to_date";
+      this.state.stageLabel = hasUpdate
+        ? hasVersionUpdate
+          ? `发现新版本 v${remoteVersion}`
+          : "发现新的仓库提交"
+        : "当前已是最新版本";
+      this.state.error = "";
+
+      return { ok: true, ...this.getState() };
+    } catch (err) {
+      const msg = err?.message || String(err);
+      this.state.status = "error";
+      this.state.stageLabel = "检查更新失败";
+      this.state.error = `检查更新失败：${msg}`;
+      this.state.checkedAt = new Date().toISOString();
+      return { ok: false, error: this.state.error, ...this.getState() };
+    } finally {
+      this.state.checking = false;
+    }
+  }
+
+  startUpdate({ force = false } = {}) {
+    if (this.state.updating) {
+      return { ok: false, error: "热更新正在进行中，请稍候。" };
+    }
+    this.state.updating = true;
+    this.state.status = "downloading";
+    this.state.stageLabel = "准备热更新…";
+    this.state.progress = 5;
+    this.state.startedAt = new Date().toISOString();
+    this.state.finishedAt = null;
+    this.state.stoppedService = false;
+    this.state.filesUpdated = 0;
+    this.state.error = "";
+    this.state.logs = [];
+    this._pushLog(force ? "[启动] 开始强制重新同步插件文件…" : "[启动] 开始热更新 agy-hachimic…");
+
+    void this._runUpdate({ force });
+    return { ok: true, started: true };
+  }
+
+  async _runUpdate({ force }) {
+    let tempDir = "";
+    try {
+      const localInfo = readLocalPluginInfo();
+      const urls = buildUpdateUrls(localInfo);
+
+      if (!this.state.remoteVersion) {
+        this.state.stageLabel = "正在获取远端版本信息…";
+        this.state.progress = 5;
+        try {
+          const manifestText = await fetchText(urls.manifestUrl, { timeoutMs: 12000 });
+          const manifestObj = JSON.parse(manifestText);
+          if (manifestObj?.version) {
+            this.state.remoteVersion = String(manifestObj.version).trim();
+          }
+          if (!this.state.remoteSha) {
+            const commitText = await fetchText(urls.commitUrl, {
+              timeoutMs: 10000,
+              headers: { Accept: "application/vnd.github+json" },
+            }).catch(() => "");
+            const commitObj = parseJsonSafe(commitText);
+            if (commitObj?.sha) {
+              this.state.remoteSha = String(commitObj.sha).trim();
+            }
+          }
+        } catch (err) {
+          throw new Error(`获取远端版本信息失败：${err?.message || String(err)}`);
+        }
+      }
+
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-hachimic-update-"));
+      const zipPath = path.join(tempDir, "source.zip");
+      const extractDir = path.join(tempDir, "extract");
+
+      // Stage 2: Download archive
+      this.state.status = "downloading";
+      this.state.progress = 10;
+      this.state.stageLabel = "正在下载更新包…";
+      this._pushLog(`[下载] ${urls.zipUrl}`);
+
+      const dl = await downloadFileWithProgress(urls.zipUrl, zipPath, ({ receivedBytes, totalBytes }) => {
+        if (totalBytes > 0) {
+          const ratio = Math.min(1, receivedBytes / totalBytes);
+          this.state.progress = 10 + Math.round(ratio * 50);
+          this.state.stageLabel = `正在下载更新包… ${formatBytes(receivedBytes)} / ${formatBytes(totalBytes)}`;
+        } else {
+          const smooth = Math.min(48, Math.round(48 * (1 - Math.exp(-receivedBytes / (200 * 1024)))));
+          this.state.progress = 10 + smooth;
+          this.state.stageLabel = `正在下载更新包… ${formatBytes(receivedBytes)}`;
+        }
+      });
+      this._pushLog(`[下载] 完成 (${formatBytes(dl.receivedBytes)})`);
+
+      // Stage 3: Extract & validate archive
+      this.state.status = "extracting";
+      this.state.progress = 65;
+      this.state.stageLabel = "正在解压并校验更新包…";
+      this._pushLog("[解压] 正在解压缩更新包…");
+      extractZipArchive(zipPath, extractDir);
+
+      const srcRoot = findExtractedPluginRoot(extractDir);
+      if (!srcRoot) {
+        throw new Error("更新包结构无效：未找到 plugin.json。");
+      }
+      const newPluginManifest = parseJsonSafe(fs.readFileSync(path.join(srcRoot, "plugin.json"), "utf8"));
+      if (!newPluginManifest || newPluginManifest.name !== "agy-hachimic") {
+        throw new Error("更新包校验失败：plugin.json 名称不是 agy-hachimic。");
+      }
+      for (const reqRel of [
+        path.join("scripts", "hachimic-mcp-server.mjs"),
+        path.join("resources", "settings.html"),
+        "mcp_config.json",
+      ]) {
+        if (!fs.existsSync(path.join(srcRoot, reqRel))) {
+          throw new Error(`更新包缺少关键文件：${reqRel}`);
+        }
+      }
+      this._pushLog(`[校验] 目标版本 v${newPluginManifest.version || this.state.remoteVersion}`);
+
+      // Stage 3.5: Stop running HachiMic service & helper workers BEFORE overwriting files
+      this.state.status = "stopping";
+      this.state.progress = 70;
+      this.state.stageLabel = "正在停止当前运行的 HachiMic 服务与后台辅助进程…";
+      modelInstaller.cancel();
+      gameMode.stop();
+      streamPlayer.shutdown();
+
+      const stopCfg = loadPluginConfig();
+      const wasRunning =
+        (await isServiceRunning(stopCfg)) ||
+        fs.existsSync(getControlPath(stopCfg)) ||
+        readManagedPid(stopCfg).length > 0;
+      try {
+        await withServiceLock(() =>
+          cleanupOrStopOldService(stopCfg, { gracefulTimeoutMs: 8000, killTimeoutMs: 5000 }),
+        );
+      } catch (stopErr) {
+        if (wasRunning) {
+          throw new Error(`热更新前停止旧服务失败：${stopErr?.message || String(stopErr)}`);
+        }
+      }
+      this.state.stoppedService = wasRunning;
+      this._pushLog(
+        wasRunning
+          ? "[停止] 已停止当前运行中的 HachiMic 服务与后台辅助进程。"
+          : "[停止] 当前无运行中的 HachiMic 服务，已清理后台辅助进程。",
+      );
+
+      // Stage 4: Apply files atomically while preserving user mcp_config env and .data
+      this.state.status = "applying";
+      this.state.progress = 75;
+      this.state.stageLabel = "正在写入新版插件文件（保留本机配置）…";
+
+      let preservedEnv = null;
+      const localMcpPath = path.join(PLUGIN_ROOT, "mcp_config.json");
+      if (fs.existsSync(localMcpPath)) {
+        const oldMcp = parseJsonSafe(fs.readFileSync(localMcpPath, "utf8"));
+        const oldEnv = oldMcp?.mcpServers?.hachimic_voice?.env;
+        if (oldEnv && typeof oldEnv === "object" && !Array.isArray(oldEnv)) {
+          preservedEnv = { ...oldEnv };
+        }
+      }
+
+      const files = collectCleanPluginFiles(srcRoot);
+      if (files.length === 0) {
+        throw new Error("更新包中没有可写入的插件文件。");
+      }
+      this._pushLog(`[更新] 准备覆盖 ${files.length} 个文件（保留 .data 与本机环境变量）…`);
+
+      let copied = 0;
+      for (const item of files) {
+        const dst = path.join(PLUGIN_ROOT, item.rel);
+        copyFileAtomicSafe(item.src, dst);
+        copied += 1;
+        this.state.filesUpdated = copied;
+        this.state.progress = 75 + Math.round((copied / files.length) * 15);
+      }
+
+      if (preservedEnv && fs.existsSync(localMcpPath)) {
+        const nextMcp = parseJsonSafe(fs.readFileSync(localMcpPath, "utf8"));
+        if (nextMcp?.mcpServers?.hachimic_voice) {
+          const nextEnv =
+            nextMcp.mcpServers.hachimic_voice.env &&
+            typeof nextMcp.mcpServers.hachimic_voice.env === "object" &&
+            !Array.isArray(nextMcp.mcpServers.hachimic_voice.env)
+              ? nextMcp.mcpServers.hachimic_voice.env
+              : {};
+          nextMcp.mcpServers.hachimic_voice.env = { ...nextEnv, ...preservedEnv };
+          writeJsonAtomic(localMcpPath, nextMcp);
+          this._pushLog("[配置] 已保留本机 mcp_config.json 中的自定义路径与环境变量。");
+        }
+      }
+
+      // Stage 5: Verify syntax & manifests
+      this.state.status = "verifying";
+      this.state.progress = 95;
+      this.state.stageLabel = "正在校验新版本文件完整性…";
+      for (const rel of ["plugin.json", "mcp_config.json", "hooks.json"]) {
+        const p = path.join(PLUGIN_ROOT, rel);
+        if (fs.existsSync(p)) {
+          JSON.parse(fs.readFileSync(p, "utf8"));
+        }
+      }
+      const syntaxChk = spawnSync(
+        process.execPath,
+        ["--check", path.join(PLUGIN_ROOT, "scripts", "hachimic-mcp-server.mjs")],
+        { encoding: "utf8", windowsHide: true, timeout: 15000 },
+      );
+      if (syntaxChk.status !== 0) {
+        throw new Error(`新版本脚本语法校验失败：${(syntaxChk.stderr || "").trim()}`);
+      }
+
+      const targetVersion = String(newPluginManifest.version || this.state.remoteVersion || localInfo.version).trim();
+      writeJsonAtomic(UPDATE_META_FILE, {
+        installedVersion: targetVersion,
+        installedSha: this.state.remoteSha || "",
+        updatedAt: new Date().toISOString(),
+        filesUpdated: copied,
+      });
+
+      // Stage 6: Complete — prompt user to restart Antigravity
+      this.state.status = "completed";
+      this.state.progress = 100;
+      this.state.currentVersion = targetVersion;
+      this.state.remoteVersion = targetVersion;
+      this.state.localSha = this.state.remoteSha || this.state.localSha;
+      this.state.hasUpdate = false;
+      this.state.hasVersionUpdate = false;
+      this.state.hasCommitUpdate = false;
+      this.state.requiresRestart = true;
+      this.state.updatedToVersion = targetVersion;
+      this.state.stageLabel = "热更新完成，请重启 Antigravity 客户端生效";
+      this.state.error = "";
+      this._pushLog(`[完成] 已更新 ${copied} 个文件到 v${targetVersion}，请重启 Antigravity 客户端。`);
+    } catch (err) {
+      const msg = err?.message || String(err);
+      this.state.status = "error";
+      this.state.stageLabel = "热更新失败";
+      this.state.error = msg;
+      this._pushLog(`[错误] ${msg}`);
+    } finally {
+      this.state.updating = false;
+      this.state.finishedAt = new Date().toISOString();
+      if (tempDir) {
+        try {
+          fs.rmSync(tempDir, { recursive: true, force: true });
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
+const pluginUpdater = new PluginUpdateManager();
+
 // --- Automatic game mode controller (switches GPU -> cpu-06 E-cores) ---
 
 class GameModeController {
@@ -1565,6 +2337,10 @@ class GameModeController {
   }
 
   syncConfig() {
+    if (pluginUpdater.state.updating || pluginUpdater.state.requiresRestart) {
+      this.stop();
+      return;
+    }
     const cfg = loadPluginConfig();
     if (cfg.autoGameMode === false) {
       this.stop();
@@ -1587,6 +2363,10 @@ class GameModeController {
   }
 
   ensureStarted(cfg = loadPluginConfig()) {
+    if (pluginUpdater.state.updating || pluginUpdater.state.requiresRestart) {
+      this.stop();
+      return;
+    }
     if (cfg.autoGameMode === false) return;
     const desiredPython = getCliPythonPath(cfg);
     if (this.child && this.pythonExe === desiredPython) return;
@@ -1913,6 +2693,18 @@ function ensureAutoStarted(reason = "plugin_startup", { force = false } = {}) {
     const paths = validatePaths(cfg);
     const at = new Date().toISOString();
 
+    if (pluginUpdater.state.updating) {
+      return {
+        ok: false,
+        started: false,
+        reason,
+        error: "插件正在热更新中，请等待完成并重启 Antigravity 后再启动服务。",
+      };
+    }
+    if (!force && pluginUpdater.state.requiresRestart) {
+      return { ok: true, started: false, skipped: true, reason: "update_pending_restart" };
+    }
+
     if (!force && !paths.autoStartConfigured) {
       return { ok: true, started: false, skipped: true, reason: "manual_mode" };
     }
@@ -1925,6 +2717,17 @@ function ensureAutoStarted(reason = "plugin_startup", { force = false } = {}) {
 
     const installRoot = force ? paths.effectiveRoot : paths.autoStartRoot;
     const launcherOk = force ? paths.launcherExists : paths.autoStartLauncherExists;
+    if (paths.voiceHomeConflictsWithRoot) {
+      lastAutoStart = {
+        at,
+        ok: false,
+        started: false,
+        reason,
+        error:
+          "数据目录（VOICE_HOME）不能与 HachiMic 程序目录相同或位于其内部，请改成独立目录（例如在原路径后加 -Data 或使用默认 %LOCALAPPDATA%\\HachiMic）。",
+      };
+      return lastAutoStart;
+    }
     if (!launcherOk || !paths.runtimeExists) {
       lastAutoStart = {
         at,
@@ -1933,7 +2736,7 @@ function ensureAutoStarted(reason = "plugin_startup", { force = false } = {}) {
         reason,
         error: !launcherOk
           ? `未在目录中找到 launcher.py：${installRoot || "(空)"}`
-          : "未找到 HachiMic Python 运行环境。",
+          : "未找到 HachiMic Python 运行环境，请先在上方点击「下载模型」完成首次环境与模型安装。",
       };
       return lastAutoStart;
     }
@@ -2146,6 +2949,16 @@ function enqueueSpeak(item) {
 }
 
 async function handleSpeakBrief(args, { ignorePaused = false } = {}) {
+  if (pluginUpdater.state.updating || pluginUpdater.state.requiresRestart) {
+    return {
+      isError: false,
+      payload: {
+        ok: true,
+        skipped: true,
+        reason: "Plugin update in progress or pending Antigravity restart",
+      },
+    };
+  }
   const cfg = loadPluginConfig();
   if (!ignorePaused && cfg.enabled === false) {
     return {
@@ -2411,6 +3224,8 @@ async function getAppState() {
     config,
     paths,
     status,
+    pluginVersion: readLocalPluginInfo().version,
+    pluginUpdate: pluginUpdater.getState(),
     gameState: gameMode.getSnapshot(),
     modelInstall: modelInstaller.getState(),
     lastAutoStart,
@@ -2590,6 +3405,7 @@ const TOOLS = [
         model: { type: "string", enum: ["cuda-06", "cuda-17", "both", "cpu-06"] },
         source: { type: "string", enum: ["auto", "modelscope", "huggingface"] },
         installRoot: { type: "string" },
+        voiceHome: { type: "string" },
       },
       required: ["model"],
     },
@@ -2601,6 +3417,26 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {},
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  {
+    name: "app_check_update",
+    description: "App-only: check GitHub for a newer version or commit of agy-hachimic.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+    _meta: { ui: { visibility: ["app"] } },
+  },
+  {
+    name: "app_apply_update",
+    description: "App-only: download and hot-update agy-hachimic plugin files in place while preserving user config.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        force: { type: "boolean" },
+      },
     },
     _meta: { ui: { visibility: ["app"] } },
   },
@@ -2662,7 +3498,7 @@ rl.on("line", async (line) => {
       sendResult(id, {
         protocolVersion: params?.protocolVersion || "2024-11-05",
         capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: "agy-hachimic-mcp", version: "0.3.0" },
+        serverInfo: { name: "agy-hachimic-mcp", version: readLocalPluginInfo().version },
       });
       // Non-blocking: only launches HachiMic if autoStartPath is explicitly configured.
       maybeAutoStart("plugin_startup");
@@ -2852,6 +3688,7 @@ rl.on("line", async (line) => {
             model: args.model,
             source: args.source || "modelscope",
             installRoot: args.installRoot || "",
+            voiceHome: args.voiceHome || "",
           },
           cfg,
         );
@@ -2872,6 +3709,32 @@ rl.on("line", async (line) => {
         sendResult(
           id,
           toolReply(false, { ...state, cancelResult }, "已请求取消模型下载。"),
+        );
+      } else if (name === "app_check_update") {
+        const updateCheck = await pluginUpdater.check();
+        const state = await getAppState();
+        sendResult(
+          id,
+          toolReply(
+            !updateCheck.ok,
+            { ...state, updateCheck },
+            updateCheck.ok
+              ? updateCheck.hasUpdate
+                ? `发现新版本 v${updateCheck.remoteVersion}`
+                : `当前已是最新版本 (v${updateCheck.currentVersion})`
+              : updateCheck.error,
+          ),
+        );
+      } else if (name === "app_apply_update") {
+        const updateStart = pluginUpdater.startUpdate({ force: Boolean(args?.force) });
+        const state = await getAppState();
+        sendResult(
+          id,
+          toolReply(
+            !updateStart.ok,
+            { ...state, updateStart },
+            updateStart.ok ? "已开始热更新插件…" : updateStart.error,
+          ),
         );
       } else if (name === "app_test_speak") {
         const speakRes = await handleSpeakBrief(

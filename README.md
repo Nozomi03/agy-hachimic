@@ -44,11 +44,11 @@ irm https://raw.githubusercontent.com/Nozomi03/agy-hachimic/main/install.ps1 | i
 更喜欢先审阅再运行，也可以本地执行或附带参数：
 
 ```powershell
-# 克隆后运行安装脚本（可同时应用可选的 8 文件后端增强补丁）
+# 克隆后运行安装脚本（传入 -HachiMicRoot 会自动预填设置面板里的两个路径，可选 -VoiceHome 与 -ApplyPatch）
 git clone https://github.com/Nozomi03/agy-hachimic.git
 cd agy-hachimic
 .\install.ps1
-# .\install.ps1 -ApplyPatch -HachiMicRoot "C:\path\to\HachiMic"
+# .\install.ps1 -HachiMicRoot "D:\HachiMic" -VoiceHome "D:\HachiMic-Data" -ApplyPatch
 
 # 一键卸载（仅移除插件目录，不触碰 HachiMic 模型与数据）
 .\install.ps1 -Uninstall
@@ -62,7 +62,7 @@ cd agy-hachimic
 
 - **侧边栏图形化设置面板（MCP App）**
   - 直接从 Antigravity 左侧栏 **HachiMic 语音** 入口打开（同时支持右侧辅助面板与 `hachimic_open_settings` 工具），自适应浅色/深色主题。
-  - 实时显示服务状态、CUDA Graph 激活状态、省显存图捕获状态、CPU 绑核信息及首包延迟测速结果；支持一键 **打开工作室网页**（直达上游 HachiMic 的音色复刻、逐句配音与 WAV/SRT 导出页面）。
+  - 实时显示服务状态、CUDA Graph 激活状态、省显存图捕获状态、CPU 绑核信息及首包延迟测速结果；支持一键 **打开工作室网页**（直达上游 HachiMic 的音色复刻、逐句配音与 WAV/SRT 导出页面）与 **检查更新**（弹窗显示版本对比与更新日志，一键热更新并实时展示进度，完成后提示重启 Antigravity 客户端生效）。
 - **低延迟直连流式播放**
   - 淘汰每次播报冷启动 Python CLI 的方式，改为直连回环 HTTP/1.1 + `/api/instance` HMAC-SHA256 校验 + `/api/stream/<id>` NDJSON 推送 + 常驻 `winmm.dll` (`waveOut`) PCM16 实时播放。
   - 临时简报跳过阻塞性的 CPU SenseVoice 听写校验（需配套增强补丁）。
@@ -137,7 +137,7 @@ powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachi
 
 1. 重启 Antigravity（或在插件管理中启用 `agy-hachimic`），点击左侧栏的 **HachiMic 语音** 打开设置面板。
 2. （可选）填入 **HachiMic 安装路径**（包含 `launcher.py` / `voice.cmd` 的目录）以启用无感自启；留空则保持手动启动模式。
-3. 检查 **数据目录（VOICE_HOME）**：留空时默认遵循 HachiMic 官方路径（Windows 为 `%LOCALAPPDATA%\HachiMic`，若存在旧版则沿用 `Voice Studio`）；如你自定义了位置（例如其他盘符），请填写实际目录。
+3. 检查 **数据目录（VOICE_HOME）**：留空时默认遵循 HachiMic 官方路径（Windows 为 `%LOCALAPPDATA%\HachiMic`，若存在旧版则沿用 `Voice Studio`）；如你自定义了位置，**上游 HachiMic 强制要求「程序目录」与「数据目录 `VOICE_HOME`」必须是两个独立目录，不能相同或嵌套**（例如程序放 `D:\HachiMic`，数据放 `D:\HachiMic-Data`）。
 4. 在模型卡片下方的 **下载模型** 栏选择要下载的模型（`Qwen3-TTS-12Hz-0.6B-Base` / `Qwen3-TTS-12Hz-1.7B-Base` / 两个 GPU 模型都下载 / `cpu-06` 仅无独显电脑）和镜像源（推荐 `ModelScope` 国内镜像），点击 **下载模型**。后台会自动调用上游 `voice.cmd` 并实时显示日志进度，支持随时取消。
 5. 点击 **保存配置**，然后用底部延迟测速按钮验证流式播报。
 

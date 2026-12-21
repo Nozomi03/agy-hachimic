@@ -3,6 +3,8 @@ param(
     [string]$Branch = "main",
     [string]$TargetDir = (Join-Path $env:USERPROFILE ".gemini\config\plugins\agy-hachimic"),
     [string]$HachiMicRoot = "",
+    [string]$VoiceHome = "",
+    [switch]$CreateVoiceHome,
     [switch]$ApplyPatch,
     [switch]$SkipTests,
     [switch]$Uninstall
@@ -84,6 +86,93 @@ function Copy-CleanPluginTree {
             }
             Copy-Item -LiteralPath $_.FullName -Destination $dstFile -Force
         }
+    }
+}
+
+function Test-PathSameOrInside {
+    param(
+        [Parameter(Mandatory = $true)][string]$Candidate,
+        [Parameter(Mandatory = $true)][string]$Root
+    )
+    $c = [System.IO.Path]::GetFullPath($Candidate).TrimEnd('\', '/')
+    $r = [System.IO.Path]::GetFullPath($Root).TrimEnd('\', '/')
+    if ($c.Equals($r, [System.StringComparison]::OrdinalIgnoreCase)) {
+        return $true
+    }
+    $prefix = $r + [System.IO.Path]::DirectorySeparatorChar
+    return $c.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
+}
+
+function Resolve-UpstreamPaths {
+    param(
+        [string]$RawRoot,
+        [string]$RawVoiceHome
+    )
+    $root = ""
+    if ($RawRoot -and $RawRoot.Trim()) {
+        $candidate = $RawRoot.Trim().Trim('"', "'")
+        if ((Test-Path -LiteralPath $candidate -PathType Leaf)) {
+            $candidate = Split-Path -Path $candidate -Parent
+        }
+        $candidate = [System.IO.Path]::GetFullPath($candidate).TrimEnd('\', '/')
+        $hasLauncher = Test-Path -LiteralPath (Join-Path $candidate "launcher.py") -PathType Leaf
+        $hasVoiceCmd = Test-Path -LiteralPath (Join-Path $candidate "voice.cmd") -PathType Leaf
+        if ($hasLauncher -or $hasVoiceCmd) {
+            $root = $candidate
+        } else {
+            Write-Warning "HachiMicRoot '$candidate' does not contain launcher.py or voice.cmd; skipping HACHIMIC_ROOT pre-fill."
+        }
+    }
+
+    $homeDir = ""
+    $reason = "default"
+    $localApp = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $env:USERPROFILE "AppData\Local" }
+    if ($RawVoiceHome -and $RawVoiceHome.Trim()) {
+        $homeDir = [System.IO.Path]::GetFullPath($RawVoiceHome.Trim().Trim('"', "'")).TrimEnd('\', '/')
+        $reason = "explicit"
+    } elseif ($env:VOICE_HOME -and $env:VOICE_HOME.Trim()) {
+        $homeDir = [System.IO.Path]::GetFullPath($env:VOICE_HOME.Trim()).TrimEnd('\', '/')
+        $reason = "env"
+    } else {
+        $legacyDir = Join-Path $localApp "Voice Studio"
+        $defaultDir = Join-Path $localApp "HachiMic"
+        $legacyFound = (Test-Path -LiteralPath (Join-Path $legacyDir "settings.json") -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $legacyDir "voices") -PathType Container)
+        $defaultFound = (Test-Path -LiteralPath (Join-Path $defaultDir "settings.json") -PathType Leaf) -or (Test-Path -LiteralPath (Join-Path $defaultDir "models") -PathType Container) -or (Test-Path -LiteralPath (Join-Path $defaultDir "runtimes") -PathType Container)
+
+        if ($legacyFound) {
+            $homeDir = [System.IO.Path]::GetFullPath($legacyDir).TrimEnd('\', '/')
+            $reason = "existing-legacy"
+        } elseif ($defaultFound) {
+            $homeDir = [System.IO.Path]::GetFullPath($defaultDir).TrimEnd('\', '/')
+            $reason = "existing-default"
+        } elseif ($root) {
+            $rootDrive = [System.IO.Path]::GetPathRoot($root).TrimEnd('\', '/')
+            $sysDrive = if ($env:SystemDrive) { $env:SystemDrive.TrimEnd('\', '/') } else { "C:" }
+            if ($rootDrive -and -not $rootDrive.Equals($sysDrive, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $homeDir = "$root-Data"
+                $reason = "sibling-fallback"
+            } else {
+                $homeDir = [System.IO.Path]::GetFullPath($defaultDir).TrimEnd('\', '/')
+                $reason = "default"
+            }
+        } else {
+            $homeDir = [System.IO.Path]::GetFullPath($defaultDir).TrimEnd('\', '/')
+            $reason = "default"
+        }
+    }
+
+    if ($root -and $homeDir -and (Test-PathSameOrInside -Candidate $homeDir -Root $root)) {
+        $adjusted = "$root-Data"
+        Write-Warning "VOICE_HOME '$homeDir' cannot be the same as or inside HachiMicRoot '$root'. Auto-adjusted VOICE_HOME to '$adjusted'."
+        $homeDir = $adjusted
+        $reason = "conflict-fallback"
+    }
+
+    return @{
+        HachiMicRoot = $root
+        VoiceHome = $homeDir
+        Reason = $reason
+        LocalApp = $localApp
     }
 }
 
@@ -182,12 +271,79 @@ try {
         }
     }
 
+    $prefilledRoot = ""
+    $prefilledHome = ""
+    if ($HachiMicRoot -or $VoiceHome) {
+        $resolved = Resolve-UpstreamPaths -RawRoot $HachiMicRoot -RawVoiceHome $VoiceHome
+        $prefilledRoot = $resolved.HachiMicRoot
+        $prefilledHome = $resolved.VoiceHome
+
+        if ($prefilledHome -and -not (Test-Path -LiteralPath $prefilledHome -PathType Container)) {
+            $isInteractive = try {
+                [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
+            } catch {
+                $false
+            }
+            if ($CreateVoiceHome) {
+                New-Item -ItemType Directory -Force -Path $prefilledHome | Out-Null
+                Write-Host "[OK] Created VOICE_HOME directory: $prefilledHome"
+            } elseif ($isInteractive -and $resolved.Reason -in @("sibling-fallback", "conflict-fallback")) {
+                $defaultFallback = [System.IO.Path]::GetFullPath((Join-Path $resolved.LocalApp "HachiMic")).TrimEnd('\', '/')
+                Write-Host "[INFO] Recommended VOICE_HOME '$prefilledHome' does not exist yet."
+                Write-Host "       Enter 'Y' to create it, 'default' to use '$defaultFallback', or 'n' to keep path without creating."
+                $reply = (Read-Host "VOICE_HOME '$prefilledHome' does not exist. Create it now? [Y/n/default]").Trim().ToLowerInvariant()
+                if ($reply -eq "" -or $reply -eq "y" -or $reply -eq "yes") {
+                    New-Item -ItemType Directory -Force -Path $prefilledHome | Out-Null
+                    Write-Host "[OK] Created VOICE_HOME directory: $prefilledHome"
+                } elseif ($reply -eq "default" -or $reply -eq "d") {
+                    $prefilledHome = $defaultFallback
+                    Write-Host "[INFO] Switched VOICE_HOME to default: $prefilledHome"
+                } else {
+                    Write-Host "[INFO] Skipped creating directory; pre-filled path only."
+                }
+            } else {
+                Write-Host "[INFO] VOICE_HOME '$prefilledHome' does not exist yet (not created automatically; re-run with -CreateVoiceHome or create it manually after user confirmation)."
+            }
+        }
+
+        $mcpConfigPath = Join-Path $TargetDir "mcp_config.json"
+        if (Test-Path -LiteralPath $mcpConfigPath -PathType Leaf) {
+            $mcpObj = Get-Content -LiteralPath $mcpConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (-not $mcpObj.mcpServers.hachimic_voice.env) {
+                $mcpObj.mcpServers.hachimic_voice | Add-Member -MemberType NoteProperty -Name "env" -Value ([PSCustomObject]@{})
+            }
+            $envObj = $mcpObj.mcpServers.hachimic_voice.env
+            if ($prefilledRoot) {
+                if ($envObj.PSObject.Properties["HACHIMIC_ROOT"]) {
+                    $envObj.HACHIMIC_ROOT = $prefilledRoot
+                } else {
+                    $envObj | Add-Member -MemberType NoteProperty -Name "HACHIMIC_ROOT" -Value $prefilledRoot
+                }
+            }
+            if ($prefilledHome) {
+                if ($envObj.PSObject.Properties["VOICE_HOME"]) {
+                    $envObj.VOICE_HOME = $prefilledHome
+                } else {
+                    $envObj | Add-Member -MemberType NoteProperty -Name "VOICE_HOME" -Value $prefilledHome
+                }
+            }
+            $jsonOut = ($mcpObj | ConvertTo-Json -Depth 10) + "`n"
+            [System.IO.File]::WriteAllText($mcpConfigPath, $jsonOut, [System.Text.UTF8Encoding]::new($false))
+            $null = Get-Content -LiteralPath $mcpConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            Write-Host "[OK] Pre-filled installed mcp_config.json: HACHIMIC_ROOT=$prefilledRoot | VOICE_HOME=$prefilledHome"
+        }
+    }
+
     Write-Host ""
     Write-Host "Installation complete!"
     Write-Host "Next steps:"
     Write-Host "  1. Reload plugins or restart Antigravity."
     Write-Host "  2. Click 'HachiMic' in the left sidebar to open the graphical settings panel."
-    Write-Host "  3. Fill in HachiMic install path (optional silent auto-start) and VOICE_HOME if customized."
+    if ($prefilledRoot) {
+        Write-Host "  3. Paths have been pre-filled (HACHIMIC_ROOT='$prefilledRoot', VOICE_HOME='$prefilledHome'). Verify them in the panel."
+    } else {
+        Write-Host "  3. Fill in HachiMic install path (optional silent auto-start) and VOICE_HOME if customized."
+    }
     Write-Host "  4. Download Qwen3-TTS-12Hz-0.6B-Base / Qwen3-TTS-12Hz-1.7B-Base right inside the settings panel using the 'Download Model' button."
     if (-not $ApplyPatch) {
         Write-Host "  (Optional) To unlock Qwen3-TTS-12Hz-1.7B-Base dual CUDA Graph, low-VRAM capture, skip_asr, and cpu-06 E-core reuse:"

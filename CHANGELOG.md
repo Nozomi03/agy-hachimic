@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+- **In-panel Check for Updates & Hot-Update Modal**:
+  - Added **检查更新** button and native `<dialog>` update popup in the settings panel (`app_check_update` / `app_apply_update`) with version/commit comparison, `CHANGELOG.md` preview, live progress bar, and rolling logs.
+  - Automatically stops any running HachiMic service and background helper workers (`modelInstaller`, `gameMode`, `streamPlayer`) before overwriting files, preserves `.data/` and local `mcp_config.json` environment overrides, validates manifests/syntax, and locks auto-start until the user restarts Antigravity.
+  - Added dynamic restart banner and callout tailored to the user's `autoStartWithAgy` setting.
+- **Install-Time Path Pre-fill & Interactive `VOICE_HOME` Creation**:
+  - Updated `install.ps1` with `-VoiceHome` and `-CreateVoiceHome`, inferring and pre-filling installed `mcp_config.json` (after running self-tests) and prompting before creating `<HachiMicRoot>-Data` in interactive terminals.
+  - Updated `INSTALL_FOR_AGENT.md` to require asking the user via `ask_question` / numbered options before creating fallback data directories.
+- **`VOICE_HOME` Overlap Guard & Clearer Errors**:
+  - Added real-time inline conflict warning in `settings.html` and backend guards in `hachimic-mcp-server.mjs` when `VOICE_HOME` equals or is nested inside `HachiMicRoot`, plus clearer guidance when Python runtime is not yet installed.
+
 ## 0.3.0
 
 - **Open-source release preparation (`agy-hachimic`)**:

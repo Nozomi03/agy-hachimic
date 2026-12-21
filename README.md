@@ -3,6 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-0078D6.svg)](#平台与硬件兼容)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933.svg)](#前置要求)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#前置要求)
 
 为 **Google Antigravity** 打造的本地 **HachiMic（哈基麦 / Qwen3-TTS）** 低延迟语音简报插件：通过回环 HTTP + `winmm.dll` 流式 PCM 实时播报，提供侧边栏图形化设置面板、三档模型/模式切换、自动游戏检测、无感自启与全局 `Stop` 钩子兜底播报。
 
@@ -18,7 +19,7 @@
 
 ```text
 请帮我安装 Antigravity 插件 https://github.com/Nozomi03/agy-hachimic 。
-先阅读仓库里的 INSTALL_FOR_AGENT.md，帮我检查 Node.js 版本，并给出选项让我选择：
+先阅读仓库里的 INSTALL_FOR_AGENT.md，帮我检查 Node.js 与 Python 3 环境，并给出选项让我选择：
 1) 帮我先安装上游 HachiMic（选此项后再问我要安装到哪个路径），
 2) 使用本机已安装的上游 HachiMic（选此项后再问我要程序目录和 VOICE_HOME 两个路径），或
 3) 仅先安装插件本体。
@@ -105,9 +106,9 @@ cd agy-hachimic
 | 组件 | 平台要求 | 备注 |
 | :--- | :--- | :--- |
 | MCP Server & `Stop` 钩子 | Windows 10/11（Node.js ≥ 18） | 核心逻辑跨平台，音频播报与游戏检测当前为 Windows 专属 |
-| 流式 PCM 播放器（`pcm-stream-player.py`） | Windows 10/11 | 使用 `winmm.dll` (`waveOut`) |
-| 自动游戏检测（`game-watcher.py`） | Windows 10/11 | 使用 `SHQueryUserNotificationState` + 进程快照 |
-| 零黑框启动 | Windows 10/11 | 使用 HachiMic 环境自带的 `pythonw.exe` |
+| 流式 PCM 播放器（`pcm-stream-player.py`） | Windows 10/11（Python 3） | 使用 `winmm.dll` (`waveOut`) |
+| 自动游戏检测（`game-watcher.py`） | Windows 10/11（Python 3） | 使用 `SHQueryUserNotificationState` + 进程快照 |
+| 零黑框启动 | Windows 10/11 | 优先使用 HachiMic 便携环境或本机 Python 3 自带的 `pythonw.exe` |
 | GPU 双 CUDA Graph | NVIDIA Ampere 等兼容显卡 | 8 GiB 显存建议开启“省显存版图捕获” |
 | CPU 能效核绑定 | Intel 混合架构 CPU | 非混合架构（如普通 AMD / 全大核 CPU）会自动跳过亲和性绑核，仅生效线程数与 `BelowNormal` 优先级 |
 
@@ -118,7 +119,7 @@ cd agy-hachimic
 1. **Google Antigravity**（支持全局插件、MCP Apps 与 `hooks.json`）
 2. **Node.js ≥ 18**（需在 `PATH` 中可用）
 3. **[Hajimi0721owo/HachiMic](https://github.com/Hajimi0721owo/HachiMic)** 已在本机完成安装并至少下载好一个 TTS 模型（如 `cuda-06` 或 `cuda-17`）
-4. **Python（无需手动预装）**：TTS 推理严格使用上游 HachiMic 在面板「下载模型」时自动拉取的隔离便携 Python（避免版本/CUDA 冲突）；插件自带的 3 个轻量标准库辅助脚本（流式播放、游戏检测、`Stop` 兜底钩子）优先复用该便携环境，缺失时自动回退识别本机已安装的 Python 3（自动跳过 Microsoft Store 占位符）。
+4. **Python 3 环境支持（推荐 3.10–3.12）**：插件的流式 PCM 播放器、自动游戏检测与 `Stop` 钩子兜底脚本均需 Python 3 环境运行（优先自动复用上游 HachiMic 通过面板「下载模型」拉取的隔离便携 Python；若尚未安装上游便携环境，会自动回退识别本机已安装的 Python 3 并跳过 Microsoft Store 占位符；TTS 推理本身严格使用上游 HachiMic 隔离环境）。
 
 ---
 

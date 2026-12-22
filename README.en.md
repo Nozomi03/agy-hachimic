@@ -107,6 +107,18 @@ Unlocks `skip_asr`, `kimi` short-reference streaming, `cuda-17` dual CUDA Graph 
 </details>
 
 <details>
+<summary><b>LLM Token Overhead (Slim AI Mode vs. Eco Mode)</b></summary>
+
+| Mode | Static System Prompt (Prompt-Cacheable) | Dynamic Per-Turn Delta | Extra LLM Round-Trip | Best For |
+| :--- | :--- | :--- | :--- | :--- |
+| **AI Spoken Summary (Default Slim)** | ~380–560 tokens (slim rules ~270–390 + skill/lazy tool index ~120–170; no tool schemas) | **~55–75 tokens** (slim `{"ok":true}` reply, no text echo) | **+1 turn** (mostly prompt-cache reads) | Most natural AI-authored summaries, async speech while streaming, and instant `ask_question` alerts |
+| **Eco Mode (Stop-Hook Only)** | ~250–360 tokens (minimal eco rules ~130–195 + index) | **0 tokens** | **0 turns** | Very long-context sessions or minimum quota usage (local Stop hook reads a reply excerpt after completion) |
+
+- **Notes**: In AI Spoken Summary mode, "Speak While Generating" and "Wait Until Full Reply Finishes" have identical token usage—only speech timing differs. All GUI panel actions, local `Qwen3-TTS` synthesis, streaming playback, automatic game detection, and the `Stop` hook run 100% locally with **0 LLM tokens**.
+
+</details>
+
+<details>
 <summary><b>MCP Tools & Self-Test</b></summary>
 
 | Tool | Description |

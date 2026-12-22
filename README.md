@@ -107,6 +107,18 @@ powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachi
 </details>
 
 <details>
+<summary><b>LLM 额外 Token 开销说明（默认瘦身模式 vs 省流模式）</b></summary>
+
+| 模式 | 常驻系统提示词（命中 Prompt Cache） | 每轮动态增量 | 额外 LLM 请求往返 | 适用场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| **AI 口语摘要（默认瘦身）** | ~380–560 tokens（瘦身规则 ~270–390 + 技能/懒加载索引 ~120–170，不含工具 Schema） | **~55–75 tokens**（已精简返回 `{"ok":true}`，无正文回显） | **+1 次 / 轮**（长会话主要为缓存重读） | 追求最自然的 AI 口语摘要、边出字边播与 `ask_question` 即时提醒 |
+| **省流模式（纯 `Stop` 钩子）** | ~250–360 tokens（极简规则 ~130–195 + 索引） | **0 tokens** | **0 次** | 超长上下文项目或追求极致省额度（文字出完后由本地钩子截取播报） |
+
+- **说明**：在「AI 口语摘要」模式下，选择「边出字边播」与「整段文字生成完再播」的 Token 开销相同，仅改变开口时机；设置面板内所有操作、本地 `Qwen3-TTS` 合成、流式播放、自动游戏检测与 `Stop` 钩子均在本地运行，**消耗 0 LLM Token**。
+
+</details>
+
+<details>
 <summary><b>MCP 工具清单与自检测试</b></summary>
 
 | 工具名 | 说明 |

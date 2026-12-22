@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+- **Token-Saving Slim Rules & Payloads (Option A)**:
+  - Slimmed `resources/locales/AGENTS.zh-CN.md`, `AGENTS.en.md`, and default `rules/AGENTS.md` (~55% fewer prompt tokens), keeping detailed profile/panel docs in on-demand `skills/hachimic-voice/SKILL.md`.
+  - Slimmed `hachimic_speak_brief` async return payloads to `{"ok":true}` / `{"ok":true,"skipped":true}` / `{"ok":true,"deferred":true}` (preserving full benchmark metrics for `app_test_speak`).
+- **Eco Mode (Option B) & Speech Timing Linkage**:
+  - Added `briefingMode` (`"ai"` vs `"hook_only"`) and `speakTiming` (`"async"` vs `"after_text"`) in `config.json`, `scripts/hachimic-mcp-server.mjs`, `scripts/hachimic-stop-hook.mjs`, and bilingual templates `resources/locales/AGENTS.eco.zh-CN.md` / `AGENTS.eco.en.md`.
+  - **Eco Mode (`hook_only`)** disables proactive `hachimic_speak_brief` calls for zero dynamic token overhead and zero extra LLM turns, relying on the local `Stop` hook.
+  - **After-Text Timing (`after_text`)** defers `conclusion` briefings to the `Stop` hook using the AI's spoken summary directly from `transcript.jsonl` (zero extra disk I/O), while keeping `question` prompts immediate; automatically locked to `after_text` in Eco Mode.
+- **Settings UI, Docs & Tests**:
+  - Added the bilingual **Briefing Mode & Speech Timing** card with conflict-free UI linkage to `resources/settings.html`.
+  - Updated `README.md`, `README.en.md`, `SKILL.*.md`, and expanded `tests/run-tests.mjs` Stop hook coverage to 8/8 scenarios.
+
 ## 0.4.0
 
 - **Bilingual Settings UI (`EN` / `中文`) & Rule/Skill Auto-Sync**:

@@ -57,6 +57,7 @@ cd agy-hachimic
 - **One-Click Language Switch (`EN` / `中文`)**: Toggle the panel between Simplified Chinese and English—automatically syncs `rules/AGENTS.md` and `skills/hachimic-voice/SKILL.md`.
 - **Low-Latency Streaming PCM**: Direct loopback HTTP/1.1 + HMAC-SHA256 verification + persistent `winmm.dll` (`waveOut`) streaming playback with no cold CLI spawns.
 - **Three Profiles + Decoupled Switches**: Switch between `cuda-06` (`0.6B`), `cuda-17` (`1.7B`), and `cpu-06` (shares `tts06` weights with `cuda-06` for zero extra disk usage). Toggle Streaming and Low-VRAM CUDA Graph independently.
+- **Briefing Mode & Speech Timing**: Choose between "AI Spoken Summary" (default slim mode) and "Eco Mode" (Stop-hook only, 0 dynamic tokens / 0 extra model turns), plus "Speak While Generating (Async)" vs. "After Full Reply Finishes" (auto-locked in Eco Mode).
 - **Automatic Game Mode**: Monitors D3D fullscreen and an editable process whitelist (with debounce) to switch to zero-VRAM `cpu-06` during games and restore your GPU profile afterward.
 - **Global `Stop` Hook & Low Disk Wear**: `hooks.json` fallback with `ask_question` segment boundaries, zero-console `pythonw.exe`, `temporary: true` (zero WAV retention), and in-memory base64 handoff (zero `%TEMP%` files).
 

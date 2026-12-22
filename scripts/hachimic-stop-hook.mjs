@@ -62,6 +62,8 @@ function resolveDefaultVoiceHome() {
 function loadConfig(dataDir) {
   const defaults = {
     enabled: true,
+    briefingMode: "ai",
+    speakTiming: "async",
     voiceHome: resolveDefaultVoiceHome(),
     voicePort: parsePort(process.env.VOICE_PORT, 8794),
     defaultVoice: isValidVoiceId(process.env.HACHIMIC_DEFAULT_VOICE)
@@ -78,6 +80,8 @@ function loadConfig(dataDir) {
     }
     return {
       enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
+      briefingMode: parsed.briefingMode === "hook_only" ? "hook_only" : "ai",
+      speakTiming: parsed.speakTiming === "after_text" ? "after_text" : "async",
       voiceHome:
         typeof parsed.voiceHome === "string" && parsed.voiceHome.trim()
           ? parsed.voiceHome.trim()
@@ -157,19 +161,55 @@ function parseTranscript(transcriptPath) {
   return steps;
 }
 
-function stepCalledSpeakBrief(step) {
-  if (!step || step.type !== "PLANNER_RESPONSE") return false;
+function parseMaybeJson(value) {
+  if (value && typeof value === "object") return value;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function unquoteJsonScalar(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return typeof parsed === "string" ? parsed : "";
+    } catch {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+function extractSpeakBriefCall(step) {
+  if (!step || step.type !== "PLANNER_RESPONSE") return null;
   const calls = Array.isArray(step.tool_calls) ? step.tool_calls : [];
   for (const call of calls) {
     if (!call || typeof call !== "object") continue;
     const name = String(call.name || "");
-    if (name.includes("hachimic_speak_brief")) return true;
-    if (name === "call_mcp_tool") {
-      const toolName = String(call.args?.ToolName || call.args?.toolName || "");
-      if (toolName.includes("hachimic_speak_brief")) return true;
+    let rawArgs = null;
+    if (name.includes("hachimic_speak_brief")) {
+      rawArgs = parseMaybeJson(call.args) || parseMaybeJson(call.arguments) || {};
+    } else if (name === "call_mcp_tool") {
+      const toolName = unquoteJsonScalar(String(call.args?.ToolName ?? call.args?.toolName ?? ""));
+      if (!toolName.includes("hachimic_speak_brief")) continue;
+      rawArgs = parseMaybeJson(call.args?.Arguments ?? call.args?.arguments) || {};
+    } else {
+      continue;
     }
+    const text = typeof rawArgs.text === "string" ? rawArgs.text.replace(/\s+/g, " ").trim() : "";
+    const kind = rawArgs.kind === "question" ? "question" : "conclusion";
+    const voice = isValidVoiceId(rawArgs.voice) ? rawArgs.voice : "";
+    return { called: true, text, kind, voice };
   }
-  return false;
+  return null;
 }
 
 function stepCalledAskQuestion(step) {
@@ -295,12 +335,18 @@ async function main() {
     }
   }
 
+  const deferConclusion = cfg.briefingMode === "hook_only" || cfg.speakTiming === "after_text";
+  let deferredSpeak = null;
   let lastReply = null;
   for (let i = segmentStartIdx + 1; i < steps.length; i++) {
     const st = steps[i];
-    if (stepCalledSpeakBrief(st)) {
-      debugLog("skip: already spoke via hachimic_speak_brief");
-      return finish();
+    const speakCall = extractSpeakBriefCall(st);
+    if (speakCall) {
+      if (!deferConclusion || speakCall.kind === "question") {
+        debugLog("skip: already spoke via hachimic_speak_brief");
+        return finish();
+      }
+      deferredSpeak = speakCall;
     }
     if (st.type === "PLANNER_RESPONSE" && typeof st.content === "string" && st.content.trim()) {
       lastReply = st;
@@ -321,7 +367,15 @@ async function main() {
     return finish();
   }
 
-  const brief = extractSpokenBrief(lastReply.content);
+  let brief = "";
+  let voice = cfg.defaultVoice;
+  if (deferredSpeak && deferredSpeak.text) {
+    brief = deferredSpeak.text;
+    voice = deferredSpeak.voice || cfg.defaultVoice;
+    debugLog(`using deferred AI brief: voice=${voice} text=${brief}`);
+  } else {
+    brief = extractSpokenBrief(lastReply.content);
+  }
   if (!brief) {
     debugLog("skip: extracted brief too short");
     return finish();
@@ -331,7 +385,7 @@ async function main() {
   writeState(statePath, state);
 
   if (DRY_RUN) {
-    debugLog(`dry-run: would speak voice=${cfg.defaultVoice} text=${brief}`);
+    debugLog(`dry-run: would speak voice=${voice} text=${brief}`);
     return finish();
   }
 
@@ -343,7 +397,7 @@ async function main() {
 
   const speakPayload = {
     text: brief,
-    voice: cfg.defaultVoice,
+    voice,
     voiceHome: cfg.voiceHome,
     voicePort: cfg.voicePort,
     streamingPlayback: cfg.streamingPlayback,

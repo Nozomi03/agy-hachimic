@@ -179,9 +179,19 @@ function isPathSameOrInside(candidatePath, rootPath) {
 }
 
 const VALID_LANGUAGES = ["zh-CN", "en"];
+const VALID_BRIEFING_MODES = ["ai", "hook_only"];
+const VALID_SPEAK_TIMINGS = ["async", "after_text"];
 
 function normalizeLanguage(value) {
   return value === "en" ? "en" : "zh-CN";
+}
+
+function normalizeBriefingMode(value) {
+  return value === "hook_only" ? "hook_only" : "ai";
+}
+
+function normalizeSpeakTiming(value) {
+  return value === "after_text" ? "after_text" : "async";
 }
 
 function defaultPluginConfig() {
@@ -193,6 +203,8 @@ function defaultPluginConfig() {
   return {
     enabled: true,
     language: "zh-CN",
+    briefingMode: "ai",
+    speakTiming: "async",
     autoStartWithAgy: false,
     autoStartPath: defaultRoot,
     voiceHome: safeVoiceHome,
@@ -239,6 +251,12 @@ function loadPluginConfig() {
     const value = {
       enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
       language: VALID_LANGUAGES.includes(parsed.language) ? parsed.language : defaults.language,
+      briefingMode: VALID_BRIEFING_MODES.includes(parsed.briefingMode)
+        ? parsed.briefingMode
+        : defaults.briefingMode,
+      speakTiming: VALID_SPEAK_TIMINGS.includes(parsed.speakTiming)
+        ? parsed.speakTiming
+        : defaults.speakTiming,
       autoStartWithAgy,
       autoStartPath,
       voiceHome:
@@ -312,6 +330,14 @@ function savePluginConfig(patch) {
       patch.language !== undefined && VALID_LANGUAGES.includes(patch.language)
         ? normalizeLanguage(patch.language)
         : current.language,
+    briefingMode:
+      patch.briefingMode !== undefined && VALID_BRIEFING_MODES.includes(patch.briefingMode)
+        ? normalizeBriefingMode(patch.briefingMode)
+        : current.briefingMode,
+    speakTiming:
+      patch.speakTiming !== undefined && VALID_SPEAK_TIMINGS.includes(patch.speakTiming)
+        ? normalizeSpeakTiming(patch.speakTiming)
+        : current.speakTiming,
     autoStartWithAgy:
       typeof patch.autoStartWithAgy === "boolean"
         ? patch.autoStartWithAgy
@@ -1594,7 +1620,7 @@ function parseGitHubRepoSlug(rawUrl) {
 function readLocalPluginInfo() {
   const fallback = {
     name: "agy-hachimic",
-    version: "0.4.0",
+    version: "0.4.1",
     repoSlug: DEFAULT_REPO_SLUG,
     repoUrl: `https://github.com/${DEFAULT_REPO_SLUG}`,
     branch: DEFAULT_UPDATE_BRANCH,
@@ -1900,10 +1926,12 @@ function copyFileAtomicSafe(src, dst) {
   }
 }
 
-function syncPluginLanguageFiles(lang) {
+function syncPluginLanguageFiles(lang, briefingMode = loadPluginConfig().briefingMode) {
   const normalized = normalizeLanguage(lang);
+  const mode = normalizeBriefingMode(briefingMode);
   const localesDir = path.join(PLUGIN_ROOT, "resources", "locales");
-  const agentsSrc = path.join(localesDir, `AGENTS.${normalized}.md`);
+  const agentsFile = mode === "hook_only" ? `AGENTS.eco.${normalized}.md` : `AGENTS.${normalized}.md`;
+  const agentsSrc = path.join(localesDir, agentsFile);
   const skillSrc = path.join(localesDir, `SKILL.${normalized}.md`);
   const agentsDst = path.join(PLUGIN_ROOT, "rules", "AGENTS.md");
   const skillDst = path.join(PLUGIN_ROOT, "skills", "hachimic-voice", "SKILL.md");
@@ -1912,7 +1940,8 @@ function syncPluginLanguageFiles(lang) {
     return {
       ok: false,
       language: normalized,
-      error: `Missing locale template files for '${normalized}' under resources/locales.`,
+      briefingMode: mode,
+      error: `Missing locale template files for '${normalized}' (${mode}) under resources/locales.`,
     };
   }
   try {
@@ -1921,12 +1950,14 @@ function syncPluginLanguageFiles(lang) {
     return {
       ok: true,
       language: normalized,
+      briefingMode: mode,
       updatedFiles: ["rules/AGENTS.md", "skills/hachimic-voice/SKILL.md"],
     };
   } catch (err) {
     return {
       ok: false,
       language: normalized,
+      briefingMode: mode,
       error: err?.message || String(err),
     };
   }
@@ -2266,10 +2297,11 @@ class PluginUpdateManager {
         }
       }
 
-      if (loadPluginConfig().language === "en") {
-        const langRes = syncPluginLanguageFiles("en");
+      const postCfg = loadPluginConfig();
+      if (postCfg.language === "en" || postCfg.briefingMode === "hook_only") {
+        const langRes = syncPluginLanguageFiles(postCfg.language, postCfg.briefingMode);
         if (langRes.ok) {
-          this._pushLog("[语言] 已保留英文 rules/AGENTS.md 与 skills/hachimic-voice/SKILL.md。");
+          this._pushLog(`[规则] 已保留当前语言(${postCfg.language})与播报模式(${postCfg.briefingMode})对应的 rules/AGENTS.md 与 SKILL.md。`);
         }
       }
 
@@ -2995,26 +3027,31 @@ function enqueueSpeak(item) {
   });
 }
 
-async function handleSpeakBrief(args, { ignorePaused = false } = {}) {
+async function handleSpeakBrief(args, { ignorePaused = false, isAppTest = false } = {}) {
+  const fullReply = isAppTest || args?.wait === true;
   if (pluginUpdater.state.updating || pluginUpdater.state.requiresRestart) {
     return {
       isError: false,
-      payload: {
-        ok: true,
-        skipped: true,
-        reason: "Plugin update in progress or pending Antigravity restart",
-      },
+      payload: fullReply
+        ? {
+            ok: true,
+            skipped: true,
+            reason: "Plugin update in progress or pending Antigravity restart",
+          }
+        : { ok: true, skipped: true },
     };
   }
   const cfg = loadPluginConfig();
   if (!ignorePaused && cfg.enabled === false) {
     return {
       isError: false,
-      payload: {
-        ok: true,
-        skipped: true,
-        reason: "HachiMic plugin is paused",
-      },
+      payload: fullReply
+        ? {
+            ok: true,
+            skipped: true,
+            reason: "HachiMic plugin is paused",
+          }
+        : { ok: true, skipped: true },
     };
   }
 
@@ -3022,7 +3059,9 @@ async function handleSpeakBrief(args, { ignorePaused = false } = {}) {
   if (!cleanText) {
     return {
       isError: false,
-      payload: { ok: true, skipped: true, reason: "Empty spoken text" },
+      payload: fullReply
+        ? { ok: true, skipped: true, reason: "Empty spoken text" }
+        : { ok: true, skipped: true },
     };
   }
 
@@ -3045,11 +3084,13 @@ async function handleSpeakBrief(args, { ignorePaused = false } = {}) {
   if (!running && !paths.autoStartConfigured) {
     return {
       isError: false,
-      payload: {
-        ok: true,
-        skipped: true,
-        reason: "HachiMic service is not running",
-      },
+      payload: fullReply
+        ? {
+            ok: true,
+            skipped: true,
+            reason: "HachiMic service is not running",
+          }
+        : { ok: true, skipped: true },
     };
   }
 
@@ -3061,19 +3102,24 @@ async function handleSpeakBrief(args, { ignorePaused = false } = {}) {
     };
   }
 
+  if (
+    !isAppTest &&
+    kind === "conclusion" &&
+    (cfg.briefingMode === "hook_only" || cfg.speakTiming === "after_text")
+  ) {
+    if (!running && paths.autoStartConfigured) {
+      void ensureAutoStarted("speak_defer", { force: false });
+    }
+    return {
+      isError: false,
+      payload: { ok: true, deferred: true },
+    };
+  }
+
   void enqueueSpeak({ text: cleanText, kind, voice });
   return {
     isError: false,
-    payload: {
-      ok: true,
-      skipped: false,
-      queued: true,
-      autoStartTriggered: !running && paths.autoStartConfigured,
-      queueLength: speakQueue.length,
-      kind,
-      voice,
-      text: cleanText,
-    },
+    payload: { ok: true },
   };
 }
 
@@ -3379,6 +3425,8 @@ const TOOLS = [
       properties: {
         enabled: { type: "boolean" },
         language: { type: "string", enum: ["zh-CN", "en"] },
+        briefingMode: { type: "string", enum: ["ai", "hook_only"] },
+        speakTiming: { type: "string", enum: ["async", "after_text"] },
         autoStartWithAgy: { type: "boolean" },
         autoStartPath: { type: "string" },
         voiceHome: { type: "string" },
@@ -3548,8 +3596,9 @@ rl.on("line", async (line) => {
         capabilities: { tools: {}, resources: {} },
         serverInfo: { name: "agy-hachimic-mcp", version: readLocalPluginInfo().version },
       });
-      if (loadPluginConfig().language === "en") {
-        syncPluginLanguageFiles("en");
+      const initCfg = loadPluginConfig();
+      if (initCfg.language === "en" || initCfg.briefingMode === "hook_only") {
+        syncPluginLanguageFiles(initCfg.language, initCfg.briefingMode);
       }
       // Non-blocking: only launches HachiMic if autoStartPath is explicitly configured.
       maybeAutoStart("plugin_startup");
@@ -3615,7 +3664,9 @@ rl.on("line", async (line) => {
         const before = loadPluginConfig();
         const saved = savePluginConfig(args);
         const languageSync =
-          args.language !== undefined ? syncPluginLanguageFiles(saved.language) : null;
+          args.language !== undefined || args.briefingMode !== undefined
+            ? syncPluginLanguageFiles(saved.language, saved.briefingMode)
+            : null;
         gameMode.syncConfig();
         const graphModeChanged = before.lowVramGraph !== saved.lowVramGraph;
         let autoStartResult = null;
@@ -3792,7 +3843,7 @@ rl.on("line", async (line) => {
       } else if (name === "app_test_speak") {
         const speakRes = await handleSpeakBrief(
           { text: args.text, voice: args.voice, kind: "conclusion", wait: true },
-          { ignorePaused: true },
+          { ignorePaused: true, isAppTest: true },
         );
         const state = await getAppState();
         sendResult(

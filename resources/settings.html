@@ -981,7 +981,7 @@
         <div>
           <div class="brand-title" style="display:flex;align-items:center;gap:6px;">
             <span data-i18n="brandTitle">HachiMic 语音设置</span>
-            <span class="badge" id="pluginVersionBadge">v0.4.0</span>
+            <span class="badge" id="pluginVersionBadge">v0.4.1</span>
           </div>
           <div class="brand-sub" data-i18n="brandSub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
         </div>
@@ -1117,6 +1117,43 @@
         <textarea id="gameProcessList" placeholder="Cyberpunk2077.exe&#10;EldenRing.exe&#10;YuanShen.exe"></textarea>
         <div class="hint" data-i18n="gameWhitelistHint">
           防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。
+        </div>
+      </div>
+    </section>
+
+    <!-- Briefing mode & speech timing -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" data-i18n="briefingTitle">播报模式与开口时机</h2>
+          <p class="card-desc" data-i18n="briefingDesc">在「AI 口语摘要（默认瘦身）」与「省流模式（纯 Stop 钩子）」之间切换，并选择何时开始说话</p>
+        </div>
+        <span class="badge is-accent" id="briefingModeBadge">AI 摘要</span>
+      </div>
+
+      <div class="telemetry-bar" style="align-items: flex-start; flex-direction: column; gap: 10px; padding: 11px 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="briefingModeLabel">播报模式（Token 策略）</div>
+            <div class="hint" id="briefingModeHint">已精简规则与工具返回回显，保留自然口语摘要和 ask_question 提醒。</div>
+          </div>
+          <select id="briefingModeSelect" style="width: auto; min-width: 230px; flex-shrink: 0;">
+            <option value="ai" data-i18n="briefingModeAi">AI 口语摘要（推荐 · 瘦身版）</option>
+            <option value="hook_only" data-i18n="briefingModeEco">省流模式（纯 Stop 钩子 · 0 动态 Token）</option>
+          </select>
+        </div>
+
+        <div style="width: 100%; height: 1px; background: var(--border);"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="timingLabel">开口时机（何时开始说话）</div>
+            <div class="hint" id="speakTimingHint">边输出文字边异步合成播放，开口最快；提问提醒同样即时播报。</div>
+          </div>
+          <select id="speakTimingSelect" style="width: auto; min-width: 230px; flex-shrink: 0;">
+            <option value="async" data-i18n="timingAsync">边出字边播（异步）</option>
+            <option value="after_text" data-i18n="timingAfterText">整段文字生成完再播</option>
+          </select>
         </div>
       </div>
     </section>
@@ -1350,6 +1387,7 @@
     let downloadModelInitialized = false;
     let updatePollTimer = null;
     let currentLang = "zh-CN";
+    let lastAiTiming = "async";
 
     const I18N = {
       "zh-CN": {
@@ -1544,6 +1582,25 @@
         autoDisableMsg: "正在切换为手动启动模式…",
         savingForStart: "正在保存路径并准备启动…",
         savingPaths: "正在保存路径配置…",
+        briefingTitle: "播报模式与开口时机",
+        briefingDesc: "在「AI 口语摘要（默认瘦身）」与「省流模式（纯 Stop 钩子）」之间切换，并选择何时开始说话",
+        briefingBadgeAi: "AI 摘要",
+        briefingBadgeEco: "省流模式",
+        briefingModeLabel: "播报模式（Token 策略）",
+        briefingModeAi: "AI 口语摘要（推荐 · 瘦身版）",
+        briefingModeEco: "省流模式（纯 Stop 钩子 · 0 动态 Token）",
+        briefingModeHintAi: "已精简规则与工具返回回显，保留自然口语摘要和 ask_question 提醒。",
+        briefingModeHintEco: "不主动调用语音工具，零动态 Token、零额外模型往返；回复结束后由 Stop 钩子自动截取播报（新会话或重载后规则生效）。",
+        timingLabel: "开口时机（何时开始说话）",
+        timingAsync: "边出字边播（异步）",
+        timingAfterText: "整段文字生成完再播",
+        timingHintAsync: "边输出文字边异步合成播放，开口最快；提问提醒同样即时播报。",
+        timingHintAfterText: "最终结论会等整段文字生成完后由 Stop 钩子播报（保留 AI 撰写的口语摘要）；提问卡片仍即时提醒以免漏听。",
+        timingHintEcoLocked: "省流模式不提前调用工具，已自动锁定为「整段文字生成完再播」。",
+        briefingSaving: "正在保存播报模式并同步规则…",
+        briefingSavedMode: "播报模式已保存并同步 rules/AGENTS.md（新会话或重载插件后完全生效）。",
+        briefingSavedTiming: "开口时机已保存，下一轮生效。",
+        briefingSyncFailed: "配置已保存，但同步规则文件失败：{err}",
       },
       en: {
         pageTitle: "HachiMic Voice Settings",
@@ -1737,6 +1794,25 @@
         autoDisableMsg: "Switching to manual start…",
         savingForStart: "Saving path and starting…",
         savingPaths: "Saving paths…",
+        briefingTitle: "Briefing Mode & Speech Timing",
+        briefingDesc: "Choose between slimmed AI Spoken Summary and Eco Mode (Stop-hook only), plus when audio starts",
+        briefingBadgeAi: "AI Summary",
+        briefingBadgeEco: "Eco Mode",
+        briefingModeLabel: "Briefing Mode (Token Strategy)",
+        briefingModeAi: "AI Spoken Summary (Recommended · Slim)",
+        briefingModeEco: "Eco Mode (Stop-Hook Only · 0 Dynamic Tokens)",
+        briefingModeHintAi: "Slimmed rules and tool responses while keeping natural spoken summaries and ask_question alerts.",
+        briefingModeHintEco: "Skips proactive tool calls for 0 dynamic tokens and 0 extra model turns. Stop hook reads a reply excerpt afterward (reload/new session for rule changes).",
+        timingLabel: "Speech Timing",
+        timingAsync: "Speak While Generating (Async)",
+        timingAfterText: "Wait Until Full Reply Finishes",
+        timingHintAsync: "Starts synthesizing immediately while text streams; question alerts play immediately.",
+        timingHintAfterText: "Defers final conclusions to the Stop hook using the AI's spoken summary; question prompts still speak immediately.",
+        timingHintEcoLocked: "Eco Mode skips proactive tool calls, so timing is locked to Wait Until Full Reply Finishes.",
+        briefingSaving: "Saving briefing mode and syncing rules…",
+        briefingSavedMode: "Briefing mode saved and rules/AGENTS.md synced (takes full effect in new sessions or after reloading).",
+        briefingSavedTiming: "Speech timing saved for the next turn.",
+        briefingSyncFailed: "Settings saved, but failed to sync rules/AGENTS.md: {err}",
       },
     };
 
@@ -1770,6 +1846,9 @@
       el.testText.placeholder = t("testTextPlaceholder");
       if (!el.testText.value.trim() || el.testText.value === prevDefaultTest) {
         el.testText.value = t("defaultTestText");
+      }
+      if (el.briefingModeSelect) {
+        syncBriefingControls();
       }
     }
 
@@ -1844,6 +1923,12 @@
       probeGameBtn: document.getElementById("probeGameBtn"),
       gameDetectFullscreen: document.getElementById("gameDetectFullscreen"),
       gameProcessList: document.getElementById("gameProcessList"),
+
+      briefingModeBadge: document.getElementById("briefingModeBadge"),
+      briefingModeSelect: document.getElementById("briefingModeSelect"),
+      briefingModeHint: document.getElementById("briefingModeHint"),
+      speakTimingSelect: document.getElementById("speakTimingSelect"),
+      speakTimingHint: document.getElementById("speakTimingHint"),
 
       streamingPlaybackToggle: document.getElementById("streamingPlaybackToggle"),
       streamingPlaybackLabel: document.getElementById("streamingPlaybackLabel"),
@@ -1952,13 +2037,36 @@
         el.refreshBtn,
         el.streamingPlaybackToggle,
         el.lowVramGraphToggle,
+        el.briefingModeSelect,
         el.autoGameModeToggle,
         el.probeGameBtn,
         el.autoStartWithAgyToggle,
         el.manualStartBtn,
       ];
       for (const c of controls) c.disabled = flag;
+      syncBriefingControls();
       if (statusText) setSaveStatus(statusText, "warn");
+    }
+
+    function syncBriefingControls() {
+      const isEco = el.briefingModeSelect.value === "hook_only";
+      el.briefingModeBadge.textContent = isEco ? t("briefingBadgeEco") : t("briefingBadgeAi");
+      el.briefingModeBadge.className = isEco ? "badge is-ok" : "badge is-accent";
+      el.briefingModeHint.textContent = isEco ? t("briefingModeHintEco") : t("briefingModeHintAi");
+      if (isEco) {
+        el.speakTimingSelect.value = "after_text";
+        el.speakTimingSelect.disabled = true;
+        el.speakTimingHint.textContent = t("timingHintEcoLocked");
+      } else {
+        if (el.speakTimingSelect.value !== lastAiTiming) {
+          el.speakTimingSelect.value = lastAiTiming;
+        }
+        el.speakTimingSelect.disabled = busy;
+        el.speakTimingHint.textContent =
+          el.speakTimingSelect.value === "after_text"
+            ? t("timingHintAfterText")
+            : t("timingHintAsync");
+      }
     }
 
     function syncAutoStartControls(running) {
@@ -2139,6 +2247,10 @@
 
       // Form fields
       if (!preserveInputs) {
+        const modeVal = cfg.briefingMode === "hook_only" ? "hook_only" : "ai";
+        lastAiTiming = cfg.speakTiming === "after_text" ? "after_text" : "async";
+        el.briefingModeSelect.value = modeVal;
+        el.speakTimingSelect.value = modeVal === "hook_only" ? "after_text" : lastAiTiming;
         el.autoStartWithAgyToggle.checked = Boolean(cfg.autoStartWithAgy);
         el.autoStartPath.value = cfg.autoStartPath || "";
         el.voiceHome.value = cfg.voiceHome || "";
@@ -2150,6 +2262,7 @@
           : "";
         renderVoices(status.voices, cfg.defaultVoice || status.defaultVoice || "kimi");
       }
+      syncBriefingControls();
       syncAutoStartControls(status.running);
       el.fillDetectedBtn.disabled = !paths.detectedRoot;
       updatePathBadges(paths);
@@ -2229,7 +2342,7 @@
       }
 
       // Badge & versions
-      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.4.0";
+      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.4.1";
       el.updCurrentVer.textContent = `v${curVer}`;
       el.updLocalMeta.textContent = info.localSha ? t("updCommitFmt", { sha: info.localSha.slice(0, 7) }) : t("updLocalInstalled");
       el.updRemoteVer.textContent = info.remoteVersion ? `v${info.remoteVersion}` : "-";
@@ -2363,7 +2476,7 @@
 
     async function triggerCheckUpdate() {
       openUpdateDialog();
-      const currentVer = (appState && appState.pluginVersion) || "0.4.0";
+      const currentVer = (appState && appState.pluginVersion) || "0.4.1";
       if (!isEmbedded) {
         renderPluginUpdate({
           checking: false,
@@ -2518,11 +2631,14 @@
       }
     }
 
-    async function saveConfig({ startIfConfigured = true, statusHint = "", languageOverride = null } = {}) {
+    async function saveConfig({ startIfConfigured = true, statusHint = "", languageOverride = null, ruleSyncKind = "" } = {}) {
       const targetLang = languageOverride || currentLang;
+      const targetMode = el.briefingModeSelect.value === "hook_only" ? "hook_only" : "ai";
       const payload = {
         enabled: el.enabledToggle.checked,
         language: targetLang,
+        briefingMode: targetMode,
+        speakTiming: lastAiTiming,
         autoStartWithAgy: el.autoStartWithAgyToggle.checked,
         autoStartPath: el.autoStartPath.value.trim(),
         voiceHome: el.voiceHome.value.trim(),
@@ -2554,6 +2670,14 @@
           } else {
             setSaveStatus(t("langSwitched"), "ok");
           }
+        } else if (ruleSyncKind === "mode") {
+          if (sc && sc.languageSync && !sc.languageSync.ok) {
+            setSaveStatus(t("briefingSyncFailed", { err: sc.languageSync.error || t("unknownErr") }), "warn");
+          } else {
+            setSaveStatus(t("briefingSavedMode"), "ok");
+          }
+        } else if (ruleSyncKind === "timing") {
+          setSaveStatus(t("briefingSavedTiming"), "ok");
         } else if (sc && sc.autoStartResult && !sc.autoStartResult.ok) {
           setSaveStatus(t("savedStartFail", { err: sc.autoStartResult.error }), "err");
         } else if (sc && sc.restartedForGraphMode) {
@@ -2709,6 +2833,16 @@
       el.enabledLabel.textContent = el.enabledToggle.checked ? t("enabledOn") : t("enabledOff");
       saveConfig({ startIfConfigured: false });
     });
+    el.briefingModeSelect.addEventListener("change", () => {
+      syncBriefingControls();
+      saveConfig({ startIfConfigured: false, statusHint: t("briefingSaving"), ruleSyncKind: "mode" });
+    });
+    el.speakTimingSelect.addEventListener("change", () => {
+      if (el.briefingModeSelect.value === "hook_only") return;
+      lastAiTiming = el.speakTimingSelect.value === "after_text" ? "after_text" : "async";
+      syncBriefingControls();
+      saveConfig({ startIfConfigured: false, statusHint: t("saving"), ruleSyncKind: "timing" });
+    });
     el.streamingPlaybackToggle.addEventListener("change", () => {
       el.streamingPlaybackLabel.textContent = el.streamingPlaybackToggle.checked ? t("transferStream") : t("transferSegment");
       el.statTransferMode.textContent = el.streamingPlaybackToggle.checked ? t("transferStream") : t("transferSegment");
@@ -2849,6 +2983,8 @@
           config: {
             enabled: true,
             language: "zh-CN",
+            briefingMode: "ai",
+            speakTiming: "async",
             autoStartWithAgy: false,
             autoStartPath: "",
             voiceHome: "C:\\Users\\demo\\AppData\\Local\\HachiMic",
@@ -2887,12 +3023,12 @@
             running: false,
             logs: [],
           },
-          pluginVersion: "0.4.0",
+          pluginVersion: "0.4.1",
           pluginUpdate: {
             checking: false,
             updating: false,
             status: "idle",
-            currentVersion: "0.4.0",
+            currentVersion: "0.4.1",
             logs: [],
           },
           lastMetrics: {
@@ -2908,7 +3044,7 @@
 
       try {
         const initRes = await sendRequest("ui/initialize", {
-          appInfo: { name: "HachiMic 语音设置", version: "0.4.0" },
+          appInfo: { name: "HachiMic 语音设置", version: "0.4.1" },
           appCapabilities: { availableDisplayModes: ["inline"] },
           protocolVersion: "2026-01-26",
         });

@@ -52,6 +52,8 @@ function main() {
     "skills/hachimic-voice/SKILL.md",
     "resources/locales/AGENTS.zh-CN.md",
     "resources/locales/AGENTS.en.md",
+    "resources/locales/AGENTS.eco.zh-CN.md",
+    "resources/locales/AGENTS.eco.en.md",
     "resources/locales/SKILL.zh-CN.md",
     "resources/locales/SKILL.en.md",
   ]) {
@@ -69,13 +71,22 @@ function main() {
     agentsMd.includes(`"${expectedNamespace}"`),
     `rules/AGENTS.md must reference MCP ServerName "${expectedNamespace}"`,
   );
-  for (const rel of ["resources/locales/AGENTS.zh-CN.md", "resources/locales/AGENTS.en.md"]) {
+  for (const rel of [
+    "resources/locales/AGENTS.zh-CN.md",
+    "resources/locales/AGENTS.en.md",
+    "resources/locales/AGENTS.eco.zh-CN.md",
+    "resources/locales/AGENTS.eco.en.md",
+  ]) {
     const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
     assert(
       text.includes(`"${expectedNamespace}"`),
       `${rel} must reference MCP ServerName "${expectedNamespace}"`,
     );
   }
+  const slimZhText = fs.readFileSync(path.join(REPO_ROOT, "resources/locales/AGENTS.zh-CN.md"), "utf8");
+  assert(slimZhText.length < 700, `AGENTS.zh-CN.md should stay slim (<700 chars), got ${slimZhText.length}`);
+  const ecoZhText = fs.readFileSync(path.join(REPO_ROOT, "resources/locales/AGENTS.eco.zh-CN.md"), "utf8");
+  assert(ecoZhText.includes("不要主动调用"), "AGENTS.eco.zh-CN.md must instruct not to call hachimic_speak_brief");
   for (const rel of [
     "skills/hachimic-voice/SKILL.md",
     "resources/locales/SKILL.zh-CN.md",
@@ -303,7 +314,111 @@ function main() {
     const r5 = runStopHook(hookScript, { conversationId: "c5", transcriptPath: t5, terminationReason: "NO_TOOL_CALL" }, baseEnv);
     assert(r5.status === 0 && r5.stderr.includes("already spoke"), `5e failed: ${JSON.stringify(r5)}`);
 
-    console.log("[PASS] Stop hook test matrix (5/5 scenarios)");
+    // 5f. after_text mode: deferred conclusion speaks AI's brief text instead of markdown excerpt
+    const afterDataDir = path.join(tmpDir, "data-after");
+    fs.mkdirSync(afterDataDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(afterDataDir, "config.json"),
+      JSON.stringify({
+        enabled: true,
+        briefingMode: "ai",
+        speakTiming: "after_text",
+        voiceHome: tmpVoiceHome,
+        voicePort: 8794,
+        defaultVoice: "kimi",
+        streamingPlayback: true,
+      }),
+      "utf8",
+    );
+    const afterEnv = { PLUGIN_DATA: afterDataDir, HACHIMIC_HOOK_DRY_RUN: "1" };
+    const t6 = path.join(tmpDir, "t6.jsonl");
+    fs.writeFileSync(
+      t6,
+      [
+        JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "status" }),
+        JSON.stringify({
+          step_index: 1,
+          source: "MODEL",
+          type: "PLANNER_RESPONSE",
+          tool_calls: [
+            {
+              name: "call_mcp_tool",
+              args: {
+                ToolName: '"hachimic_speak_brief"',
+                Arguments: JSON.stringify({ text: "全部检查通过可以发布了", kind: "conclusion", wait: false }),
+              },
+            },
+          ],
+        }),
+        JSON.stringify({ step_index: 2, source: "MODEL", type: "PLANNER_RESPONSE", content: "这里是一长段 Markdown 正文结果。" }),
+      ].join("\n") + "\n",
+    );
+    const r6 = runStopHook(hookScript, { conversationId: "c6", transcriptPath: t6, terminationReason: "NO_TOOL_CALL" }, afterEnv);
+    assert(
+      r6.status === 0 &&
+        r6.stderr.includes("using deferred AI brief") &&
+        r6.stderr.includes("全部检查通过可以发布了"),
+      `5f failed: ${JSON.stringify(r6)}`,
+    );
+
+    // 5g. after_text mode: question call still skips to prevent double-speak
+    const t7 = path.join(tmpDir, "t7.jsonl");
+    fs.writeFileSync(
+      t7,
+      [
+        JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "confirm" }),
+        JSON.stringify({
+          step_index: 1,
+          source: "MODEL",
+          type: "PLANNER_RESPONSE",
+          tool_calls: [
+            {
+              name: "call_mcp_tool",
+              args: {
+                ToolName: '"hachimic_speak_brief"',
+                Arguments: JSON.stringify({ text: "请确认是否继续", kind: "question", wait: false }),
+              },
+            },
+          ],
+        }),
+        JSON.stringify({ step_index: 2, source: "MODEL", type: "PLANNER_RESPONSE", content: "请问是否继续执行？" }),
+      ].join("\n") + "\n",
+    );
+    const r7 = runStopHook(hookScript, { conversationId: "c7", transcriptPath: t7, terminationReason: "NO_TOOL_CALL" }, afterEnv);
+    assert(r7.status === 0 && r7.stderr.includes("already spoke"), `5g failed: ${JSON.stringify(r7)}`);
+
+    // 5h. hook_only eco mode: speaks extracted brief with zero tool calls
+    const ecoDataDir = path.join(tmpDir, "data-eco");
+    fs.mkdirSync(ecoDataDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(ecoDataDir, "config.json"),
+      JSON.stringify({
+        enabled: true,
+        briefingMode: "hook_only",
+        speakTiming: "async",
+        voiceHome: tmpVoiceHome,
+        voicePort: 8794,
+        defaultVoice: "kimi",
+        streamingPlayback: true,
+      }),
+      "utf8",
+    );
+    const ecoEnv = { PLUGIN_DATA: ecoDataDir, HACHIMIC_HOOK_DRY_RUN: "1" };
+    const t8 = path.join(tmpDir, "t8.jsonl");
+    fs.writeFileSync(
+      t8,
+      [
+        JSON.stringify({ step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", content: "summary" }),
+        JSON.stringify({ step_index: 1, source: "MODEL", type: "PLANNER_RESPONSE", content: "省流模式测试已完成。" }),
+      ].join("\n") + "\n",
+    );
+    const r8 = runStopHook(hookScript, { conversationId: "c8", transcriptPath: t8, terminationReason: "NO_TOOL_CALL" }, ecoEnv);
+    assert(
+      r8.status === 0 && r8.stderr.includes("dry-run: would speak") && r8.stderr.includes("省流模式测试已完成"),
+      `5h failed: ${JSON.stringify(r8)}`,
+    );
+
+    console.log("[PASS] Stop hook test matrix (8/8 scenarios)");
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

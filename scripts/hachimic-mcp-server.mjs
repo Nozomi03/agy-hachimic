@@ -178,6 +178,12 @@ function isPathSameOrInside(candidatePath, rootPath) {
   }
 }
 
+const VALID_LANGUAGES = ["zh-CN", "en"];
+
+function normalizeLanguage(value) {
+  return value === "en" ? "en" : "zh-CN";
+}
+
 function defaultPluginConfig() {
   const defaultRoot = resolveInstallRoot(ENV_HACHIMIC_ROOT);
   const safeVoiceHome =
@@ -186,6 +192,7 @@ function defaultPluginConfig() {
       : ENV_VOICE_HOME;
   return {
     enabled: true,
+    language: "zh-CN",
     autoStartWithAgy: false,
     autoStartPath: defaultRoot,
     voiceHome: safeVoiceHome,
@@ -231,6 +238,7 @@ function loadPluginConfig() {
         : Boolean(autoStartPath);
     const value = {
       enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : defaults.enabled,
+      language: VALID_LANGUAGES.includes(parsed.language) ? parsed.language : defaults.language,
       autoStartWithAgy,
       autoStartPath,
       voiceHome:
@@ -300,6 +308,10 @@ function savePluginConfig(patch) {
   const current = loadPluginConfig();
   const next = {
     enabled: typeof patch.enabled === "boolean" ? patch.enabled : current.enabled,
+    language:
+      patch.language !== undefined && VALID_LANGUAGES.includes(patch.language)
+        ? normalizeLanguage(patch.language)
+        : current.language,
     autoStartWithAgy:
       typeof patch.autoStartWithAgy === "boolean"
         ? patch.autoStartWithAgy
@@ -1562,12 +1574,13 @@ const UPDATE_ROOT_FILES = [
   "LICENSE",
   "NOTICE",
   "README.md",
+  "README.en.md",
   "CHANGELOG.md",
   "INSTALL_FOR_AGENT.md",
   "install.ps1",
   ".gitignore",
 ];
-const UPDATE_DIRS = ["assets", "rules", "resources", "scripts", "patches", "tests"];
+const UPDATE_DIRS = ["assets", "rules", "skills", "resources", "scripts", "patches", "tests"];
 const UPDATE_EXCLUDED_DIR_NAMES = new Set([".git", ".data", "__pycache__", "node_modules"]);
 const UPDATE_EXCLUDED_EXTS = new Set([".pyc", ".pyo", ".tmp", ".log"]);
 
@@ -1581,7 +1594,7 @@ function parseGitHubRepoSlug(rawUrl) {
 function readLocalPluginInfo() {
   const fallback = {
     name: "agy-hachimic",
-    version: "0.3.0",
+    version: "0.4.0",
     repoSlug: DEFAULT_REPO_SLUG,
     repoUrl: `https://github.com/${DEFAULT_REPO_SLUG}`,
     branch: DEFAULT_UPDATE_BRANCH,
@@ -1884,6 +1897,38 @@ function copyFileAtomicSafe(src, dst) {
       // ignore
     }
     fs.copyFileSync(src, dst);
+  }
+}
+
+function syncPluginLanguageFiles(lang) {
+  const normalized = normalizeLanguage(lang);
+  const localesDir = path.join(PLUGIN_ROOT, "resources", "locales");
+  const agentsSrc = path.join(localesDir, `AGENTS.${normalized}.md`);
+  const skillSrc = path.join(localesDir, `SKILL.${normalized}.md`);
+  const agentsDst = path.join(PLUGIN_ROOT, "rules", "AGENTS.md");
+  const skillDst = path.join(PLUGIN_ROOT, "skills", "hachimic-voice", "SKILL.md");
+
+  if (!fs.existsSync(agentsSrc) || !fs.existsSync(skillSrc)) {
+    return {
+      ok: false,
+      language: normalized,
+      error: `Missing locale template files for '${normalized}' under resources/locales.`,
+    };
+  }
+  try {
+    copyFileAtomicSafe(agentsSrc, agentsDst);
+    copyFileAtomicSafe(skillSrc, skillDst);
+    return {
+      ok: true,
+      language: normalized,
+      updatedFiles: ["rules/AGENTS.md", "skills/hachimic-voice/SKILL.md"],
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      language: normalized,
+      error: err?.message || String(err),
+    };
   }
 }
 
@@ -2218,6 +2263,13 @@ class PluginUpdateManager {
           nextMcp.mcpServers.hachimic_voice.env = { ...nextEnv, ...preservedEnv };
           writeJsonAtomic(localMcpPath, nextMcp);
           this._pushLog("[配置] 已保留本机 mcp_config.json 中的自定义路径与环境变量。");
+        }
+      }
+
+      if (loadPluginConfig().language === "en") {
+        const langRes = syncPluginLanguageFiles("en");
+        if (langRes.ok) {
+          this._pushLog("[语言] 已保留英文 rules/AGENTS.md 与 skills/hachimic-voice/SKILL.md。");
         }
       }
 
@@ -3326,6 +3378,7 @@ const TOOLS = [
       type: "object",
       properties: {
         enabled: { type: "boolean" },
+        language: { type: "string", enum: ["zh-CN", "en"] },
         autoStartWithAgy: { type: "boolean" },
         autoStartPath: { type: "string" },
         voiceHome: { type: "string" },
@@ -3495,6 +3548,9 @@ rl.on("line", async (line) => {
         capabilities: { tools: {}, resources: {} },
         serverInfo: { name: "agy-hachimic-mcp", version: readLocalPluginInfo().version },
       });
+      if (loadPluginConfig().language === "en") {
+        syncPluginLanguageFiles("en");
+      }
       // Non-blocking: only launches HachiMic if autoStartPath is explicitly configured.
       maybeAutoStart("plugin_startup");
       gameMode.syncConfig();
@@ -3558,6 +3614,8 @@ rl.on("line", async (line) => {
       } else if (name === "app_save_settings") {
         const before = loadPluginConfig();
         const saved = savePluginConfig(args);
+        const languageSync =
+          args.language !== undefined ? syncPluginLanguageFiles(saved.language) : null;
         gameMode.syncConfig();
         const graphModeChanged = before.lowVramGraph !== saved.lowVramGraph;
         let autoStartResult = null;
@@ -3603,7 +3661,7 @@ rl.on("line", async (line) => {
           id,
           toolReply(
             false,
-            { ...state, autoStartResult, restartedForGraphMode },
+            { ...state, autoStartResult, restartedForGraphMode, languageSync },
             restartedForGraphMode
               ? "配置已保存，已重启服务应用图捕获模式。"
               : "HachiMic 配置已保存。",

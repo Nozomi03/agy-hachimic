@@ -45,7 +45,16 @@ function main() {
     const parsed = JSON.parse(raw);
     assert(parsed && typeof parsed === "object", `${rel} must be a JSON object`);
   }
-  for (const rel of ["install.ps1", "INSTALL_FOR_AGENT.md"]) {
+  for (const rel of [
+    "install.ps1",
+    "INSTALL_FOR_AGENT.md",
+    "README.en.md",
+    "skills/hachimic-voice/SKILL.md",
+    "resources/locales/AGENTS.zh-CN.md",
+    "resources/locales/AGENTS.en.md",
+    "resources/locales/SKILL.zh-CN.md",
+    "resources/locales/SKILL.en.md",
+  ]) {
     assert(fs.existsSync(path.join(REPO_ROOT, rel)), `Missing expected file: ${rel}`);
   }
   const pluginJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "plugin.json"), "utf8"));
@@ -60,6 +69,21 @@ function main() {
     agentsMd.includes(`"${expectedNamespace}"`),
     `rules/AGENTS.md must reference MCP ServerName "${expectedNamespace}"`,
   );
+  for (const rel of ["resources/locales/AGENTS.zh-CN.md", "resources/locales/AGENTS.en.md"]) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert(
+      text.includes(`"${expectedNamespace}"`),
+      `${rel} must reference MCP ServerName "${expectedNamespace}"`,
+    );
+  }
+  for (const rel of [
+    "skills/hachimic-voice/SKILL.md",
+    "resources/locales/SKILL.zh-CN.md",
+    "resources/locales/SKILL.en.md",
+  ]) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+    assert(text.includes("name: hachimic-voice"), `${rel} must define name: hachimic-voice`);
+  }
   console.log("[PASS] JSON manifests & MCP namespace valid");
 
   // 1b. Validate PowerShell scripts syntax on Windows

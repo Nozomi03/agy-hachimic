@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0
+
+- **Bilingual Settings UI (`EN` / `中文`) & Rule/Skill Auto-Sync**:
+  - Added a one-click `EN` / `中文` language toggle in the settings panel topbar with full offline i18n dictionary for all panel controls, status badges, hints, and the hot-update modal.
+  - Switching languages persists `language` in `.data/config.json` and atomically syncs `rules/AGENTS.md` and `skills/hachimic-voice/SKILL.md` from `resources/locales/`, preserving the active language across startup and hot updates.
+  - Updated `scripts/hachimic-stop-hook.mjs` to adapt spoken brief length and punctuation for English replies.
+- **Bundled `hachimic-voice` Skill & Installer/Updater Coverage**:
+  - Added `skills/hachimic-voice/SKILL.md` and bilingual templates under `resources/locales/`.
+  - Updated `install.ps1`, `PluginUpdateManager`, and `tests/run-tests.mjs` to ship and validate `README.en.md`, `skills/`, and all 4 locale templates.
+- **Streamlined Bilingual Docs & Clearer `VOICE_HOME` / GPU Guidance**:
+  - Rewrote and simplified `README.md` and added a full English mirror (`README.en.md`) with upfront upstream [Hajimi0721owo/HachiMic](https://github.com/Hajimi0721owo/HachiMic) introduction, star callout, and AI-guided install notice.
+  - Documented NVIDIA CUDA 12.8 vs. AMD GPU / CPU-only (`cpu-06`) support.
+  - Added explicit `VOICE_HOME` (models & data directory) explanations across `README.md`, `README.en.md`, `INSTALL_FOR_AGENT.md`, `resources/settings.html`, and skill files.
+
 ## 0.3.2
 
 - **Multi-tier Python Helper Resolver (`scripts/python-resolver.mjs`)**:

@@ -212,14 +212,20 @@ function extractSpokenBrief(markdown) {
 
   if (sentences.length === 0) return "";
   let brief = sentences[0];
-  if (Array.from(brief).length < 14 && sentences.length >= 2) {
-    brief = `${brief}，${sentences[1]}`;
+  const cjkCount = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const latinCount = (s.match(/[a-zA-Z]/g) || []).length;
+  const isEnglish = latinCount > cjkCount;
+  const maxChars = isEnglish ? 140 : MAX_BRIEF_CHARS;
+  const joiner = isEnglish ? ", " : "，";
+  const period = isEnglish ? "." : "。";
+  if (Array.from(brief).length < (isEnglish ? 28 : 14) && sentences.length >= 2) {
+    brief = `${brief}${joiner}${sentences[1]}`;
   }
   const chars = Array.from(brief);
-  if (chars.length > MAX_BRIEF_CHARS) {
-    brief = chars.slice(0, MAX_BRIEF_CHARS).join("").replace(/[，,、\s]+$/g, "") + "。";
-  } else if (!/[。！？!?]$/.test(brief)) {
-    brief += "。";
+  if (chars.length > maxChars) {
+    brief = chars.slice(0, maxChars).join("").replace(/[，,、\s]+$/g, "") + period;
+  } else if (!/[。！？!?.]$/.test(brief)) {
+    brief += period;
   }
   return Array.from(brief).length >= 2 ? brief : "";
 }

@@ -44,6 +44,7 @@ function Copy-CleanPluginTree {
         "LICENSE",
         "NOTICE",
         "README.md",
+        "README.en.md",
         "CHANGELOG.md",
         "INSTALL_FOR_AGENT.md",
         "install.ps1",
@@ -56,7 +57,7 @@ function Copy-CleanPluginTree {
         }
     }
 
-    $dirs = @("assets", "rules", "resources", "scripts", "patches", "tests")
+    $dirs = @("assets", "rules", "skills", "resources", "scripts", "patches", "tests")
     $excludedDirNames = @(".git", ".data", "__pycache__", "node_modules")
     $excludedFileExts = @(".pyc", ".pyo", ".tmp", ".log")
 

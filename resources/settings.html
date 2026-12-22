@@ -980,10 +980,10 @@
         </div>
         <div>
           <div class="brand-title" style="display:flex;align-items:center;gap:6px;">
-            <span>HachiMic 语音设置</span>
-            <span class="badge" id="pluginVersionBadge">v0.3.2</span>
+            <span data-i18n="brandTitle">HachiMic 语音设置</span>
+            <span class="badge" id="pluginVersionBadge">v0.4.0</span>
           </div>
-          <div class="brand-sub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
+          <div class="brand-sub" data-i18n="brandSub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
         </div>
       </div>
       <div class="top-actions">
@@ -991,27 +991,28 @@
           <span class="pill-dot"></span>
           <span id="servicePillText">检测中…</span>
         </span>
-        <label class="switch-wrap" title="全局语音简报总开关">
+        <label class="switch-wrap" id="enabledWrap" title="全局语音简报总开关">
           <input type="checkbox" id="enabledToggle" checked />
           <span class="switch-track"></span>
           <span id="enabledLabel">播报开启</span>
         </label>
+        <button class="btn btn-sm" id="langToggleBtn" type="button" title="Switch language / 切换语言">EN</button>
         <button class="btn btn-sm" id="checkUpdateBtn" type="button">检查更新</button>
-        <button class="btn btn-sm" id="refreshBtn" type="button">刷新</button>
+        <button class="btn btn-sm" id="refreshBtn" type="button" data-i18n="refresh">刷新</button>
       </div>
     </header>
 
     <div class="restart-banner" id="restartBanner" hidden>
       <span id="restartBannerText">热更新已完成，请完全退出并重启 Antigravity 客户端使新版本生效。</span>
-      <button class="btn btn-sm" id="openRestartDetailBtn" type="button">查看详情</button>
+      <button class="btn btn-sm" id="openRestartDetailBtn" type="button" data-i18n="viewDetails">查看详情</button>
     </div>
 
     <!-- Model profile switching -->
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">模型档位切换</h2>
-          <p class="card-desc">两个本地模型同时保留，点击卡片即可一键切换并重启 HachiMic 服务</p>
+          <h2 class="card-title" data-i18n="profileTitle">模型档位切换</h2>
+          <p class="card-desc" data-i18n="profileDesc">两个本地模型同时保留，点击卡片即可一键切换并重启 HachiMic 服务</p>
         </div>
       </div>
 
@@ -1022,7 +1023,7 @@
             <span class="badge" id="badgeCuda06">未安装</span>
           </div>
           <div class="profile-model">Qwen3-TTS-12Hz-0.6B-Base</div>
-          <div class="profile-meta">响应最快、显存占用低 · 推荐日常简报</div>
+          <div class="profile-meta" data-i18n="cuda06Meta">响应最快、显存占用低 · 推荐日常简报</div>
         </button>
 
         <button class="profile-card" id="cardCuda17" data-profile="cuda-17" type="button">
@@ -1031,7 +1032,7 @@
             <span class="badge" id="badgeCuda17">未安装</span>
           </div>
           <div class="profile-model">Qwen3-TTS-12Hz-1.7B-Base</div>
-          <div class="profile-meta">音色质感与情感表现更细腻 · 显存占用较高</div>
+          <div class="profile-meta" data-i18n="cuda17Meta">音色质感与情感表现更细腻 · 显存占用较高</div>
         </button>
 
         <button class="profile-card" id="cardCpu06" data-profile="cpu-06" type="button">
@@ -1040,25 +1041,25 @@
             <span class="badge" id="badgeCpu06">未安装</span>
           </div>
           <div class="profile-model">Qwen3-TTS-12Hz-0.6B-Base</div>
-          <div class="profile-meta">0 显存占用 · 绑定能效核 4 线程 · 低优先级整段合成 · 游戏首选</div>
+          <div class="profile-meta" data-i18n="cpu06Meta">0 显存占用 · 绑定能效核 4 线程 · 低优先级整段合成 · 游戏首选</div>
         </button>
       </div>
 
       <div class="download-bar">
         <div class="download-controls">
-          <span class="download-label">下载模型</span>
+          <span class="download-label" data-i18n="downloadLabel">下载模型</span>
           <select id="downloadModelSelect" title="选择要下载的模型档位">
-            <option value="cuda-06">Qwen3-TTS-12Hz-0.6B-Base（NVIDIA GPU，含 cpu-06 共用，约 2.52 GB）</option>
-            <option value="cuda-17">Qwen3-TTS-12Hz-1.7B-Base（NVIDIA GPU，约 4.54 GB）</option>
-            <option value="both">两个 GPU 模型都下载（含 cpu-06 共用，约 7.06 GB）</option>
-            <option value="cpu-06">Qwen3-TTS-12Hz-0.6B-Base（仅无独显电脑，与 cuda-06 共用模型）</option>
+            <option value="cuda-06" data-i18n="dlOpt06">Qwen3-TTS-12Hz-0.6B-Base（NVIDIA GPU，含 cpu-06 共用，约 2.52 GB）</option>
+            <option value="cuda-17" data-i18n="dlOpt17">Qwen3-TTS-12Hz-1.7B-Base（NVIDIA GPU，约 4.54 GB）</option>
+            <option value="both" data-i18n="dlOptBoth">两个 GPU 模型都下载（含 cpu-06 共用，约 7.06 GB）</option>
+            <option value="cpu-06" data-i18n="dlOptCpu">Qwen3-TTS-12Hz-0.6B-Base（仅无独显电脑，与 cuda-06 共用模型）</option>
           </select>
           <select id="downloadSourceSelect" title="选择下载源" style="flex: 0 1 175px;">
-            <option value="modelscope">ModelScope 国内镜像</option>
-            <option value="auto">默认源（Hugging Face）</option>
+            <option value="modelscope" data-i18n="dlSrcMs">ModelScope 国内镜像</option>
+            <option value="auto" data-i18n="dlSrcHf">默认源（Hugging Face）</option>
           </select>
-          <button class="btn btn-sm btn-primary" id="downloadModelBtn" type="button">下载模型</button>
-          <button class="btn btn-sm btn-danger" id="cancelDownloadBtn" type="button" hidden>取消下载</button>
+          <button class="btn btn-sm btn-primary" id="downloadModelBtn" type="button" data-i18n="downloadBtn">下载模型</button>
+          <button class="btn btn-sm btn-danger" id="cancelDownloadBtn" type="button" hidden data-i18n="cancelDownload">取消下载</button>
         </div>
         <div class="download-progress" id="downloadProgressBox" hidden>
           <div class="status-text" id="downloadStatusText">准备中…</div>
@@ -1070,17 +1071,17 @@
         <div class="telemetry-items">
           <span class="telemetry-item">CUDA Graph: <b id="statCudaGraph">-</b></span>
           <span class="telemetry-item">Main Graph: <b id="statMainGraph">-</b></span>
-          <span class="telemetry-item">图模式: <b id="statGraphMode">-</b></span>
-          <span class="telemetry-item">传输: <b id="statTransferMode">-</b></span>
-          <span class="telemetry-item">流式预览: <b id="statPreview">-</b></span>
-          <span class="telemetry-item">模型载入: <b id="statLoaded">-</b></span>
-          <span class="telemetry-item" id="statCpuWrap" hidden>CPU 绑定: <b id="statCpuTuning">-</b></span>
+          <span class="telemetry-item"><span data-i18n="statGraphModeLabel">图模式</span>: <b id="statGraphMode">-</b></span>
+          <span class="telemetry-item"><span data-i18n="statTransferLabel">传输</span>: <b id="statTransferMode">-</b></span>
+          <span class="telemetry-item"><span data-i18n="statPreviewLabel">流式预览</span>: <b id="statPreview">-</b></span>
+          <span class="telemetry-item"><span data-i18n="statLoadedLabel">模型载入</span>: <b id="statLoaded">-</b></span>
+          <span class="telemetry-item" id="statCpuWrap" hidden><span data-i18n="statCpuLabel">CPU 绑定</span>: <b id="statCpuTuning">-</b></span>
         </div>
         <div class="btn-row">
-          <button class="btn btn-sm" id="openStudioBtn" type="button" title="在浏览器中打开上游 HachiMic 功能网页">打开工作室网页</button>
-          <button class="btn btn-sm btn-primary" id="startSvcBtn" type="button">启动服务</button>
-          <button class="btn btn-sm" id="warmupSvcBtn" type="button">预热模型</button>
-          <button class="btn btn-sm btn-danger" id="stopSvcBtn" type="button">停止服务</button>
+          <button class="btn btn-sm" id="openStudioBtn" type="button" title="在浏览器中打开上游 HachiMic 功能网页" data-i18n="openStudio">打开工作室网页</button>
+          <button class="btn btn-sm btn-primary" id="startSvcBtn" type="button" data-i18n="startSvc">启动服务</button>
+          <button class="btn btn-sm" id="warmupSvcBtn" type="button" data-i18n="warmupSvc">预热模型</button>
+          <button class="btn btn-sm btn-danger" id="stopSvcBtn" type="button" data-i18n="stopSvc">停止服务</button>
         </div>
       </div>
     </section>
@@ -1089,8 +1090,8 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">自动游戏模式（零显存避让）</h2>
-          <p class="card-desc">检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位</p>
+          <h2 class="card-title" data-i18n="gameTitle">自动游戏模式（零显存避让）</h2>
+          <p class="card-desc" data-i18n-html="gameDesc">检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位</p>
         </div>
         <div class="top-actions">
           <span class="pill" id="gameStatusPill">
@@ -1102,19 +1103,19 @@
             <span class="switch-track"></span>
             <span id="autoGameModeLabel">自动开启</span>
           </label>
-          <button class="btn btn-sm" id="probeGameBtn" type="button">立即检测</button>
+          <button class="btn btn-sm" id="probeGameBtn" type="button" data-i18n="probeGame">立即检测</button>
         </div>
       </div>
 
       <label class="check-row">
         <input type="checkbox" id="gameDetectFullscreen" checked />
-        <span>自动检测全屏独占游戏（DirectX 全屏）</span>
+        <span data-i18n="gameFullscreen">自动检测全屏独占游戏（DirectX 全屏）</span>
       </label>
 
       <div class="field">
-        <label for="gameProcessList">游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）</label>
+        <label for="gameProcessList" data-i18n="gameWhitelistLabel">游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）</label>
         <textarea id="gameProcessList" placeholder="Cyberpunk2077.exe&#10;EldenRing.exe&#10;YuanShen.exe"></textarea>
-        <div class="hint">
+        <div class="hint" data-i18n="gameWhitelistHint">
           防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。
         </div>
       </div>
@@ -1124,16 +1125,16 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">传输与显存加速（0.6B / 1.7B 通用）</h2>
-          <p class="card-desc">与模型档位完全解耦，可按需独立开关</p>
+          <h2 class="card-title" data-i18n="accelTitle">传输与显存加速（0.6B / 1.7B 通用）</h2>
+          <p class="card-desc" data-i18n="accelDesc">与模型档位完全解耦，可按需独立开关</p>
         </div>
       </div>
 
       <div class="telemetry-bar" style="align-items: flex-start; flex-direction: column; gap: 10px; padding: 11px 12px;">
         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
           <div>
-            <div style="font-size: 13px; font-weight: 600;">流式传输边算边播</div>
-            <div class="hint">开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。</div>
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="streamTitle">流式传输边算边播</div>
+            <div class="hint" data-i18n="streamHint">开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。</div>
           </div>
           <label class="switch-wrap" style="flex-shrink: 0;">
             <input type="checkbox" id="streamingPlaybackToggle" checked />
@@ -1146,8 +1147,8 @@
 
         <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
           <div>
-            <div style="font-size: 13px; font-weight: 600;">省显存版 CUDA Graph 捕获</div>
-            <div class="hint">推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。</div>
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="lowVramTitle">省显存版 CUDA Graph 捕获</div>
+            <div class="hint" data-i18n="lowVramHint">推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。</div>
           </div>
           <label class="switch-wrap" style="flex-shrink: 0;">
             <input type="checkbox" id="lowVramGraphToggle" checked />
@@ -1162,16 +1163,16 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">启动方式与路径配置</h2>
-          <p class="card-desc">选择是否随 Antigravity 启动自动拉起 HachiMic 服务；关闭时可手动一键开启</p>
+          <h2 class="card-title" data-i18n="pathsTitle">启动方式与路径配置</h2>
+          <p class="card-desc" data-i18n="pathsDesc">选择是否随 Antigravity 启动自动拉起 HachiMic 服务；关闭时可手动一键开启</p>
         </div>
         <span class="badge" id="autoModeBadge">手动模式</span>
       </div>
 
       <div class="telemetry-bar" style="padding: 10px 12px;">
         <div style="flex: 1 1 220px;">
-          <div style="font-size: 13px; font-weight: 600;">随 Antigravity 启动自动拉起服务</div>
-          <div class="hint">开启后，Antigravity 与插件启动或播报时若服务离线将静默拉起；关闭后改为手动控制。</div>
+          <div style="font-size: 13px; font-weight: 600;" data-i18n="autoStartTitle">随 Antigravity 启动自动拉起服务</div>
+          <div class="hint" data-i18n="autoStartHint">开启后，Antigravity 与插件启动或播报时若服务离线将静默拉起；关闭后改为手动控制。</div>
         </div>
         <div class="btn-row" style="flex-shrink: 0;">
           <button class="btn btn-sm btn-primary" id="manualStartBtn" type="button">一键启动服务</button>
@@ -1185,34 +1186,34 @@
 
       <div class="field">
         <div class="label-row">
-          <label for="autoStartPath">HachiMic 安装路径（用于自启、手动启动、下载模型与切换）</label>
+          <label for="autoStartPath" data-i18n="installPathLabel">HachiMic 安装路径（用于自启、手动启动、下载模型与切换）</label>
           <span class="badge" id="pathCheckBadge">未配置</span>
         </div>
         <div class="input-group">
           <input type="text" id="autoStartPath" class="mono" placeholder="例如 C:\path\to\HachiMic" />
-          <button class="btn btn-sm" id="fillDetectedBtn" type="button">填入检测路径</button>
-          <button class="btn btn-sm" id="clearPathBtn" type="button">清空</button>
+          <button class="btn btn-sm" id="fillDetectedBtn" type="button" data-i18n="fillDetected">填入检测路径</button>
+          <button class="btn btn-sm" id="clearPathBtn" type="button" data-i18n="clear">清空</button>
         </div>
-        <div class="hint" id="pathHint">
+        <div class="hint" id="pathHint" data-i18n-html="pathHint">
           填入包含 <code>launcher.py</code> / <code>voice.cmd</code> 的目录并保存。是否自动随 Antigravity 启动由上方开关单独控制。
         </div>
       </div>
 
       <div class="field-row">
         <div class="field">
-          <label for="voiceHome">数据目录（VOICE_HOME，须与上方程序目录分开）</label>
+          <label for="voiceHome" data-i18n="voiceHomeLabel">数据目录（VOICE_HOME，存放模型等数据，须与程序目录分开）</label>
           <input type="text" id="voiceHome" class="mono" placeholder="%LOCALAPPDATA%\HachiMic" />
           <div class="hint" id="voiceHomeWarn" style="color: var(--err);" hidden></div>
         </div>
         <div class="field">
-          <label for="voicePort">本地端口（VOICE_PORT）</label>
+          <label for="voicePort" data-i18n="voicePortLabel">本地端口（VOICE_PORT）</label>
           <input type="number" id="voicePort" class="mono" min="1" max="65535" value="8794" />
         </div>
       </div>
 
       <div class="field-row">
         <div class="field">
-          <label for="defaultVoice">默认音色 ID</label>
+          <label for="defaultVoice" data-i18n="defaultVoiceLabel">默认音色 ID</label>
           <select id="defaultVoice">
             <option value="kimi">kimi（预设音色1-哈基米）</option>
           </select>
@@ -1220,7 +1221,7 @@
         <div class="field" style="justify-content: flex-end; padding-bottom: 6px;">
           <label class="check-row">
             <input type="checkbox" id="warmupOnStart" checked />
-            <span>启动服务后立即预热模型到显存</span>
+            <span data-i18n="warmupOnStart">启动服务后立即预热模型到显存</span>
           </label>
         </div>
       </div>
@@ -1229,7 +1230,7 @@
 
       <div class="footer-bar">
         <span class="status-text" id="saveStatus">就绪</span>
-        <button class="btn btn-primary" id="saveBtn" type="button">保存配置</button>
+        <button class="btn btn-primary" id="saveBtn" type="button" data-i18n="saveBtn">保存配置</button>
       </div>
     </section>
 
@@ -1237,31 +1238,31 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title">实时流式试听测速</h2>
-          <p class="card-desc">直接通过 HTTP + 流式 PCM 播放一句短文，对比不同档位的首包开口延迟</p>
+          <h2 class="card-title" data-i18n="benchTitle">实时流式试听测速</h2>
+          <p class="card-desc" data-i18n="benchDesc">直接通过 HTTP + 流式 PCM 播放一句短文，对比不同档位的首包开口延迟</p>
         </div>
       </div>
 
       <div class="input-group">
         <input type="text" id="testText" value="你好，极速流式语音已经准备就绪啦。" placeholder="输入一句简短中文进行试听测速" />
-        <button class="btn btn-primary" id="testSpeakBtn" type="button">试听并测速</button>
+        <button class="btn btn-primary" id="testSpeakBtn" type="button" data-i18n="testSpeakBtn">试听并测速</button>
       </div>
 
       <div class="metrics-grid">
         <div class="metric-box">
-          <div class="metric-label">交付方式</div>
+          <div class="metric-label" data-i18n="mDelivery">交付方式</div>
           <div class="metric-value" id="mDelivery">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">首包延迟</div>
+          <div class="metric-label" data-i18n="mFirstPcm">首包延迟</div>
           <div class="metric-value" id="mFirstPcm">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">总耗时</div>
+          <div class="metric-label" data-i18n="mTotal">总耗时</div>
           <div class="metric-value" id="mTotal">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">音频时长</div>
+          <div class="metric-label" data-i18n="mDuration">音频时长</div>
           <div class="metric-value" id="mDuration">-</div>
         </div>
       </div>
@@ -1274,28 +1275,28 @@
     <div class="dialog-inner">
       <div class="dialog-head">
         <div class="dialog-title-wrap">
-          <h3 class="dialog-title" id="updateDialogTitle">检查插件更新</h3>
+          <h3 class="dialog-title" id="updateDialogTitle" data-i18n="updTitle">检查插件更新</h3>
           <span class="badge" id="updateStatusBadge">准备就绪</span>
         </div>
-        <button class="dialog-close" id="updateCloseBtn" type="button" aria-label="关闭弹窗">×</button>
+        <button class="dialog-close" id="updateCloseBtn" type="button" aria-label="Close">×</button>
       </div>
 
       <div class="dialog-body">
         <div class="version-grid">
           <div class="version-box">
-            <span class="version-label">当前版本</span>
+            <span class="version-label" data-i18n="updCurLabel">当前版本</span>
             <span class="version-value" id="updCurrentVer">-</span>
             <span class="version-sub" id="updLocalMeta">本地已安装</span>
           </div>
           <div class="version-box">
-            <span class="version-label">远端最新</span>
+            <span class="version-label" data-i18n="updRemoteLabel">远端最新</span>
             <span class="version-value" id="updRemoteVer">-</span>
             <span class="version-sub" id="updCommitMeta">等待检查…</span>
           </div>
         </div>
 
         <div id="updNotesWrap" hidden>
-          <div class="upd-notes-label">更新说明</div>
+          <div class="upd-notes-label" data-i18n="updNotesLabel">更新说明</div>
           <pre class="download-log" id="updNotes"></pre>
         </div>
 
@@ -1317,12 +1318,12 @@
           <pre class="download-log" id="updLog"></pre>
         </div>
 
-        <div class="hint" id="updStopHint" hidden>
+        <div class="hint" id="updStopHint" hidden data-i18n="updStopHint">
           热更新写入前将自动停止当前运行中的 HachiMic 服务与后台进程；更新完成后不会自动拉起，待重启 Antigravity 客户端后按当前启动方式运行。
         </div>
 
         <div class="restart-callout" id="updRestartCallout" hidden>
-          <strong>热更新已完成！请重启 Antigravity 客户端</strong>
+          <strong data-i18n="updRestartStrong">热更新已完成！请重启 Antigravity 客户端</strong>
           <span id="updRestartCalloutText">新版插件文件已写入本地并保留了你的路径与配置。请完全退出并重新打开 Antigravity 客户端，使新版本生效。</span>
         </div>
 
@@ -1330,9 +1331,9 @@
       </div>
 
       <div class="dialog-foot">
-        <button class="btn btn-sm" id="recheckUpdateBtn" type="button">重新检查</button>
+        <button class="btn btn-sm" id="recheckUpdateBtn" type="button" data-i18n="updRecheck">重新检查</button>
         <div class="btn-row">
-          <button class="btn btn-sm" id="updateDismissBtn" type="button">关闭</button>
+          <button class="btn btn-sm" id="updateDismissBtn" type="button" data-i18n="close">关闭</button>
           <button class="btn btn-sm btn-primary" id="applyUpdateBtn" type="button" hidden>立即热更新</button>
         </div>
       </div>
@@ -1348,13 +1349,438 @@
     let downloadPollTimer = null;
     let downloadModelInitialized = false;
     let updatePollTimer = null;
+    let currentLang = "zh-CN";
+
+    const I18N = {
+      "zh-CN": {
+        pageTitle: "HachiMic 语音设置",
+        brandTitle: "HachiMic 语音设置",
+        brandSub: "直连 HTTP 流式 PCM 播放 · 双模型热切换",
+        enabledTitle: "全局语音简报总开关",
+        enabledOn: "播报开启",
+        enabledOff: "已暂停",
+        langToggle: "EN",
+        checkUpdate: "检查更新",
+        pendingRestart: "待重启",
+        refresh: "刷新",
+        viewDetails: "查看详情",
+        serviceRunning: "运行中 · {profile}",
+        serviceStopped: "未运行",
+        serviceDetecting: "检测中…",
+        profileTitle: "模型档位切换",
+        profileDesc: "两个本地模型同时保留，点击卡片即可一键切换并重启 HachiMic 服务",
+        cuda06Meta: "响应最快、显存占用低 · 推荐日常简报",
+        cuda17Meta: "音色质感与情感表现更细腻 · 显存占用较高",
+        cpu06Meta: "0 显存占用 · 绑定能效核 4 线程 · 低优先级整段合成 · 游戏首选",
+        badgeActive: "当前使用",
+        badgeInstalled: "已安装",
+        badgeReady: "已就绪",
+        badgeNotInstalled: "未安装",
+        downloadLabel: "下载模型",
+        dlOpt06: "Qwen3-TTS-12Hz-0.6B-Base（NVIDIA GPU，含 cpu-06 共用，约 2.52 GB）",
+        dlOpt17: "Qwen3-TTS-12Hz-1.7B-Base（NVIDIA GPU，约 4.54 GB）",
+        dlOptBoth: "两个 GPU 模型都下载（含 cpu-06 共用，约 7.06 GB）",
+        dlOptCpu: "Qwen3-TTS-12Hz-0.6B-Base（仅无独显电脑，与 cuda-06 共用模型）",
+        dlSrcMs: "ModelScope 国内镜像",
+        dlSrcHf: "默认源（Hugging Face）",
+        downloadBtn: "下载模型",
+        cancelDownload: "取消下载",
+        statGraphModeLabel: "图模式",
+        statTransferLabel: "传输",
+        statPreviewLabel: "流式预览",
+        statLoadedLabel: "模型载入",
+        statCpuLabel: "CPU 绑定",
+        graphLowVram: "省显存",
+        graphFull: "完整",
+        transferStream: "流式",
+        transferSegment: "整段",
+        transferSegmentCpu: "整段 (CPU)",
+        previewOn: "可用",
+        previewOff: "关闭",
+        loadedYes: "已载入",
+        loadedNo: "未载入",
+        allCores: "全部核心",
+        eCores: "能效核 [{ids}]",
+        cpuTuningFmt: "{cores} · {threads}线程 · {priority}",
+        openStudio: "打开工作室网页",
+        openStudioTitle: "在浏览器中打开上游 HachiMic 功能网页",
+        startSvc: "启动服务",
+        warmupSvc: "预热模型",
+        stopSvc: "停止服务",
+        gameTitle: "自动游戏模式（零显存避让）",
+        gameDesc: "检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位",
+        gameOff: "检测已关闭",
+        gameIn: "游戏中 ({reason})",
+        gameInSwitched: " · 已切 cpu-06",
+        gameDetected: "已检测",
+        gameNone: "未检测到游戏",
+        gameAutoOn: "自动开启",
+        gameAutoOff: "已关闭",
+        probeGame: "立即检测",
+        gameFullscreen: "自动检测全屏独占游戏（DirectX 全屏）",
+        gameWhitelistLabel: "游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）",
+        gameWhitelistHint: "防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。",
+        accelTitle: "传输与显存加速（0.6B / 1.7B 通用）",
+        accelDesc: "与模型档位完全解耦，可按需独立开关",
+        streamTitle: "流式传输边算边播",
+        streamHint: "开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。",
+        lowVramTitle: "省显存版 CUDA Graph 捕获",
+        lowVramHint: "推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。",
+        pathsTitle: "启动方式与路径配置",
+        pathsDesc: "选择是否随 Antigravity 启动自动拉起 HachiMic 服务；关闭时可手动一键开启",
+        autoModeAuto: "无感自启",
+        autoModeManual: "手动模式",
+        autoStartTitle: "随 Antigravity 启动自动拉起服务",
+        autoStartHint: "开启后，Antigravity 与插件启动或播报时若服务离线将静默拉起；关闭后改为手动控制。",
+        autoStartOnLabel: "随 AGY 自启",
+        autoStartOffLabel: "手动启动",
+        manualStartBtn: "一键启动服务",
+        manualStartRunning: "服务运行中",
+        installPathLabel: "HachiMic 安装路径（用于自启、手动启动、下载模型与切换）",
+        installPathPlaceholder: "例如 C:\\path\\to\\HachiMic",
+        fillDetected: "填入检测路径",
+        clear: "清空",
+        pathHint: "填入包含 <code>launcher.py</code> / <code>voice.cmd</code> 的目录并保存。是否自动随 Antigravity 启动由上方开关单独控制。",
+        pathUnset: "未配置",
+        pathValid: "路径有效",
+        pathMissing: "未找到 launcher.py",
+        pathPending: "待保存校验",
+        voiceHomeLabel: "数据目录（VOICE_HOME，存放模型等数据，须与程序目录分开）",
+        voiceHomeConflict: "冲突：数据目录（VOICE_HOME）不能与 HachiMic 程序目录相同或位于其内部，请改为独立目录（例如加上 -Data 后缀）。",
+        voicePortLabel: "本地端口（VOICE_PORT）",
+        defaultVoiceLabel: "默认音色 ID",
+        warmupOnStart: "启动服务后立即预热模型到显存",
+        saveReady: "就绪",
+        saveBtn: "保存配置",
+        benchTitle: "实时流式试听测速",
+        benchDesc: "直接通过 HTTP + 流式 PCM 播放一句短文，对比不同档位的首包开口延迟",
+        defaultTestText: "你好，极速流式语音已经准备就绪啦。",
+        testTextPlaceholder: "输入一句简短中文进行试听测速",
+        testSpeakBtn: "试听并测速",
+        mDelivery: "交付方式",
+        mFirstPcm: "首包延迟",
+        mTotal: "总耗时",
+        mDuration: "音频时长",
+        updTitle: "检查插件更新",
+        updCurLabel: "当前版本",
+        updRemoteLabel: "远端最新",
+        updNotesLabel: "更新说明",
+        updStopHint: "热更新写入前将自动停止当前运行中的 HachiMic 服务与后台进程；更新完成后不会自动拉起，待重启 Antigravity 客户端后按当前启动方式运行。",
+        updRestartStrong: "热更新已完成！请重启 Antigravity 客户端",
+        updRecheck: "重新检查",
+        close: "关闭",
+        updApply: "立即热更新",
+        updForceSync: "强制重新同步",
+        updUpdating: "热更新中…",
+        updRetry: "重试热更新",
+        updReady: "准备就绪",
+        updChecking: "检查中…",
+        updAvailable: "发现新版本",
+        updNewCommit: "发现新提交",
+        updUpToDate: "已是最新",
+        updError: "出错",
+        updLocalInstalled: "本地已安装",
+        updCommitFmt: "提交 {sha}",
+        updWaitingCheck: "等待检查…",
+        updConnecting: "正在连接 GitHub…",
+        updFetchFailed: "获取失败",
+        updChecked: "已检查",
+        updRestartHintAuto: "重启后将按设置自动拉起 HachiMic 服务。",
+        updRestartHintManual: "重启后可在设置面板手动点击「一键启动服务」。",
+        updBannerFmt: "热更新已完成{ver}（旧服务已停止），请完全退出并重启 Antigravity 客户端。{hint}",
+        updCalloutFmt: "热更新前已停止旧服务，新版文件已写入并保留了你的配置。请完全退出并重新打开 Antigravity 客户端，{hint}",
+        langSwitched: "已切换为简体中文，并同步更新 rules/AGENTS.md 与 skills/hachimic-voice/SKILL.md（新会话或重载插件后完全生效）。",
+        langSwitchFailed: "界面已切换为简体中文，但同步规则文件失败：{err}",
+        dlRunning: "正在调用 voice.cmd 下载 {profile}{step}…",
+        dlDone: "模型下载完成，点击上方卡片即可切换使用。",
+        lastAutoOkStarted: "最近一次自启成功（{reason}）",
+        lastAutoOkRunning: "最近一次检测：服务已在运行（{reason}）",
+        lastAutoFail: "最近一次启动失败：{err}",
+        unknownErr: "未知错误",
+        previewMode: "独立预览模式",
+        previewSaved: "预览模式：已模拟保存",
+        saving: "正在保存配置…",
+        saved: "配置已保存",
+        savedAutoStarted: "配置已保存，已自动拉起 HachiMic 服务",
+        savedGraphRestarted: "已切换为{mode}图捕获模式并重启服务",
+        savedStartFail: "已保存，但重启/启动失败：{err}",
+        saveFail: "保存失败：{err}",
+        switching: "正在切换到 {profile} 并重启服务…",
+        switched: "已切换到 {profile}（已触发预热）",
+        switchFail: "切换失败：{err}",
+        svcStart: "正在启动服务…",
+        svcStop: "正在停止服务…",
+        svcWarmup: "正在触发预热…",
+        svcOpenStudio: "正在打开 HachiMic 工作室网页…",
+        svcStartOk: "服务已启动",
+        svcStopOk: "服务已停止",
+        svcWarmupOk: "已触发模型预热",
+        svcStudioOk: "已在浏览器打开 {url}",
+        opFail: "操作失败：{err}",
+        testing: "正在流式合成并播放…",
+        testOk: "播放完成 · 交付方式 {delivery} · 首包 {ms} ms",
+        testSkip: "已跳过：{reason}",
+        testFail: "试听失败：{err}",
+        loadFail: "加载失败：{err}",
+        initFail: "初始化失败：{err}",
+        pathFilled: "已填入检测路径，点击「保存配置」生效",
+        pathCleared: "已清空，保存后将恢复为手动启动模式",
+        probeRunning: "正在检测游戏状态…",
+        probeDone: "游戏状态检测完成",
+        probeFail: "检测失败：{err}",
+        dlConflict: "数据目录不能与 HachiMic 程序目录相同或位于其内部，请先修改后再下载。",
+        dlStartOk: "已开始调用 voice.cmd 下载 {model}…",
+        dlStartFail: "下载启动失败：{err}",
+        dlCancelReq: "已请求取消模型下载",
+        dlCancelFail: "取消失败：{err}",
+        updCheckConnecting: "正在连接 GitHub 检查最新版本…",
+        updCheckFail: "检查更新失败：{err}",
+        updStartFail: "热更新启动失败：{err}",
+        streamSaving: "正在保存传输模式…",
+        graphSaving: "正在保存图捕获模式…",
+        graphRestarting: "正在应用图捕获模式并重启服务…",
+        gameUpdating: "正在更新自动游戏模式…",
+        autoEnableMsg: "正在开启随 Antigravity 自动启动…",
+        autoDisableMsg: "正在切换为手动启动模式…",
+        savingForStart: "正在保存路径并准备启动…",
+        savingPaths: "正在保存路径配置…",
+      },
+      en: {
+        pageTitle: "HachiMic Voice Settings",
+        brandTitle: "HachiMic Voice",
+        brandSub: "Direct HTTP streaming PCM · Dual-model switching",
+        enabledTitle: "Global voice briefing toggle",
+        enabledOn: "Voice On",
+        enabledOff: "Paused",
+        langToggle: "中文",
+        checkUpdate: "Updates",
+        pendingRestart: "Restart",
+        refresh: "Refresh",
+        viewDetails: "Details",
+        serviceRunning: "Running · {profile}",
+        serviceStopped: "Stopped",
+        serviceDetecting: "Checking…",
+        profileTitle: "Model Profiles",
+        profileDesc: "Keep both local models ready; click a card to switch and restart HachiMic",
+        cuda06Meta: "Fastest response, low VRAM · Best for daily briefings",
+        cuda17Meta: "Richer tone and expressiveness · Higher VRAM usage",
+        cpu06Meta: "0 VRAM · E-cores 4T · BelowNormal segment mode · Gaming",
+        badgeActive: "Active",
+        badgeInstalled: "Installed",
+        badgeReady: "Ready",
+        badgeNotInstalled: "Not Installed",
+        downloadLabel: "Download",
+        dlOpt06: "Qwen3-TTS-12Hz-0.6B-Base (NVIDIA GPU, shared w/ cpu-06, ~2.52 GB)",
+        dlOpt17: "Qwen3-TTS-12Hz-1.7B-Base (NVIDIA GPU, ~4.54 GB)",
+        dlOptBoth: "Both GPU models (shared w/ cpu-06, ~7.06 GB)",
+        dlOptCpu: "Qwen3-TTS-12Hz-0.6B-Base (CPU-only PCs, shares weights w/ cuda-06)",
+        dlSrcMs: "ModelScope Mirror",
+        dlSrcHf: "Default (Hugging Face)",
+        downloadBtn: "Download",
+        cancelDownload: "Cancel",
+        statGraphModeLabel: "Graph",
+        statTransferLabel: "Delivery",
+        statPreviewLabel: "Preview",
+        statLoadedLabel: "Model",
+        statCpuLabel: "CPU",
+        graphLowVram: "Low-VRAM",
+        graphFull: "Full",
+        transferStream: "Stream",
+        transferSegment: "Segment",
+        transferSegmentCpu: "Segment (CPU)",
+        previewOn: "On",
+        previewOff: "Off",
+        loadedYes: "Loaded",
+        loadedNo: "Unloaded",
+        allCores: "All cores",
+        eCores: "E-cores [{ids}]",
+        cpuTuningFmt: "{cores} · {threads}T · {priority}",
+        openStudio: "Open Studio",
+        openStudioTitle: "Open upstream HachiMic Web Studio in your browser",
+        startSvc: "Start",
+        warmupSvc: "Warm Up",
+        stopSvc: "Stop",
+        gameTitle: "Automatic Game Mode (Zero-VRAM Yield)",
+        gameDesc: "Automatically switches to <code>cpu-06</code> (E-cores 4T, BelowNormal segment mode) during games, then restores your GPU profile afterward",
+        gameOff: "Disabled",
+        gameIn: "In Game ({reason})",
+        gameInSwitched: " · cpu-06",
+        gameDetected: "Detected",
+        gameNone: "No Game",
+        gameAutoOn: "Auto On",
+        gameAutoOff: "Off",
+        probeGame: "Probe Now",
+        gameFullscreen: "Detect exclusive fullscreen games (DirectX)",
+        gameWhitelistLabel: "Game process whitelist (one per line or comma-separated)",
+        gameWhitelistHint: "Hysteresis: 2 consecutive hits (~10s) switch to cpu-06; 3 misses (~15s) restore your GPU profile. Click Save below after editing.",
+        accelTitle: "Streaming & VRAM Acceleration (0.6B / 1.7B)",
+        accelDesc: "Decoupled from model profiles—toggle independently",
+        streamTitle: "Streaming PCM Playback",
+        streamHint: "Play decoded PCM chunks live for fast first-audio latency; turn off to synthesize the full segment first (takes effect immediately).",
+        lowVramTitle: "Low-VRAM CUDA Graph Capture",
+        lowVramHint: "Recommended for 8 GB GPUs. Skips length-indexed Attention pools while keeping MLP/projection & predictor graphs (restarts service if running).",
+        pathsTitle: "Startup & Paths",
+        pathsDesc: "Choose whether HachiMic launches automatically with Antigravity or manually",
+        autoModeAuto: "Auto-Start",
+        autoModeManual: "Manual",
+        autoStartTitle: "Launch HachiMic Automatically with Antigravity",
+        autoStartHint: "Silently launches HachiMic on startup or speech when offline; turn off for manual control.",
+        autoStartOnLabel: "Auto-Start",
+        autoStartOffLabel: "Manual",
+        manualStartBtn: "Start Service",
+        manualStartRunning: "Running",
+        installPathLabel: "HachiMic Install Path (for start, model download & switching)",
+        installPathPlaceholder: "e.g. C:\\path\\to\\HachiMic",
+        fillDetected: "Use Detected",
+        clear: "Clear",
+        pathHint: "Directory containing <code>launcher.py</code> / <code>voice.cmd</code>. Auto-start is controlled separately by the switch above.",
+        pathUnset: "Unset",
+        pathValid: "Valid",
+        pathMissing: "No launcher.py",
+        pathPending: "Unsaved",
+        voiceHomeLabel: "Data Directory (VOICE_HOME — stores models & data; keep separate)",
+        voiceHomeConflict: "Conflict: VOICE_HOME cannot be the same as or inside the HachiMic program folder. Use a separate folder (e.g. add -Data).",
+        voicePortLabel: "Local Port (VOICE_PORT)",
+        defaultVoiceLabel: "Default Voice ID",
+        warmupOnStart: "Warm up model into VRAM immediately after startup",
+        saveReady: "Ready",
+        saveBtn: "Save Settings",
+        benchTitle: "Live Streaming Benchmark",
+        benchDesc: "Synthesize and play a short line over direct HTTP + PCM to compare first-chunk latency",
+        defaultTestText: "Hello, low-latency streaming voice is ready to go.",
+        testTextPlaceholder: "Enter a short sentence to test and benchmark",
+        testSpeakBtn: "Speak & Test",
+        mDelivery: "Delivery",
+        mFirstPcm: "First PCM",
+        mTotal: "Total",
+        mDuration: "Duration",
+        updTitle: "Check for Updates",
+        updCurLabel: "Current",
+        updRemoteLabel: "Latest",
+        updNotesLabel: "Release Notes",
+        updStopHint: "Any running HachiMic service and helpers will be stopped before files are updated and will stay stopped until you restart Antigravity.",
+        updRestartStrong: "Update Complete! Please Restart Antigravity",
+        updRecheck: "Recheck",
+        close: "Close",
+        updApply: "Hot-Update Now",
+        updForceSync: "Re-sync Files",
+        updUpdating: "Updating…",
+        updRetry: "Retry Update",
+        updReady: "Ready",
+        updChecking: "Checking…",
+        updAvailable: "Update Available",
+        updNewCommit: "New Commit",
+        updUpToDate: "Up to Date",
+        updError: "Error",
+        updLocalInstalled: "Installed locally",
+        updCommitFmt: "Commit {sha}",
+        updWaitingCheck: "Waiting…",
+        updConnecting: "Connecting to GitHub…",
+        updFetchFailed: "Failed",
+        updChecked: "Checked",
+        updRestartHintAuto: "HachiMic will auto-start after restart based on your settings.",
+        updRestartHintManual: "You can click Start Service manually after restarting.",
+        updBannerFmt: "Hot-update complete{ver} (old service stopped). Please restart Antigravity. {hint}",
+        updCalloutFmt: "Old service stopped and new files written while keeping your config. Please fully quit and reopen Antigravity. {hint}",
+        langSwitched: "Switched to English and synced rules/AGENTS.md & skills/hachimic-voice/SKILL.md (takes full effect in new sessions or after reloading).",
+        langSwitchFailed: "UI switched to English, but failed to sync rule/skill files: {err}",
+        dlRunning: "Running voice.cmd to download {profile}{step}…",
+        dlDone: "Model download finished. Click a profile card above to activate.",
+        lastAutoOkStarted: "Last auto-start succeeded ({reason})",
+        lastAutoOkRunning: "Last check: service already running ({reason})",
+        lastAutoFail: "Last start failed: {err}",
+        unknownErr: "Unknown error",
+        previewMode: "Standalone preview",
+        previewSaved: "Preview: save simulated",
+        saving: "Saving settings…",
+        saved: "Settings saved",
+        savedAutoStarted: "Saved and auto-started HachiMic",
+        savedGraphRestarted: "Switched to {mode} graph mode and restarted service",
+        savedStartFail: "Saved, but start/restart failed: {err}",
+        saveFail: "Save failed: {err}",
+        switching: "Switching to {profile} and restarting…",
+        switched: "Switched to {profile} (warmup requested)",
+        switchFail: "Switch failed: {err}",
+        svcStart: "Starting service…",
+        svcStop: "Stopping service…",
+        svcWarmup: "Requesting warmup…",
+        svcOpenStudio: "Opening HachiMic Web Studio…",
+        svcStartOk: "Service started",
+        svcStopOk: "Service stopped",
+        svcWarmupOk: "Warmup requested",
+        svcStudioOk: "Opened {url} in browser",
+        opFail: "Action failed: {err}",
+        testing: "Synthesizing & streaming…",
+        testOk: "Done · {delivery} · First PCM {ms} ms",
+        testSkip: "Skipped: {reason}",
+        testFail: "Test failed: {err}",
+        loadFail: "Load failed: {err}",
+        initFail: "Init failed: {err}",
+        pathFilled: "Detected path filled. Click Save Settings to apply.",
+        pathCleared: "Path cleared. Save to use manual mode.",
+        probeRunning: "Probing game state…",
+        probeDone: "Game probe complete",
+        probeFail: "Probe failed: {err}",
+        dlConflict: "VOICE_HOME cannot be the same as or inside the HachiMic folder. Fix it first.",
+        dlStartOk: "Started voice.cmd to download {model}…",
+        dlStartFail: "Download failed to start: {err}",
+        dlCancelReq: "Cancellation requested",
+        dlCancelFail: "Cancel failed: {err}",
+        updCheckConnecting: "Connecting to GitHub…",
+        updCheckFail: "Update check failed: {err}",
+        updStartFail: "Update failed to start: {err}",
+        streamSaving: "Saving delivery mode…",
+        graphSaving: "Saving graph mode…",
+        graphRestarting: "Applying graph mode and restarting…",
+        gameUpdating: "Updating game mode…",
+        autoEnableMsg: "Enabling auto-start…",
+        autoDisableMsg: "Switching to manual start…",
+        savingForStart: "Saving path and starting…",
+        savingPaths: "Saving paths…",
+      },
+    };
+
+    function t(key, vars = null) {
+      const dict = I18N[currentLang] || I18N["zh-CN"];
+      let str = dict[key] !== undefined ? dict[key] : (I18N["zh-CN"][key] ?? key);
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.replaceAll(`{${k}}`, String(v ?? ""));
+        }
+      }
+      return str;
+    }
+
+    function applyLanguage(lang) {
+      const next = lang === "en" ? "en" : "zh-CN";
+      const prevDefaultTest = I18N[currentLang].defaultTestText;
+      currentLang = next;
+      document.documentElement.lang = next;
+      document.title = t("pageTitle");
+      for (const node of document.querySelectorAll("[data-i18n]")) {
+        node.textContent = t(node.dataset.i18n);
+      }
+      for (const node of document.querySelectorAll("[data-i18n-html]")) {
+        node.innerHTML = t(node.dataset.i18nHtml);
+      }
+      el.langToggleBtn.textContent = t("langToggle");
+      el.enabledWrap.title = t("enabledTitle");
+      el.openStudioBtn.title = t("openStudioTitle");
+      el.autoStartPath.placeholder = t("installPathPlaceholder");
+      el.testText.placeholder = t("testTextPlaceholder");
+      if (!el.testText.value.trim() || el.testText.value === prevDefaultTest) {
+        el.testText.value = t("defaultTestText");
+      }
+    }
 
     const el = {
       pluginVersionBadge: document.getElementById("pluginVersionBadge"),
       servicePill: document.getElementById("servicePill"),
       servicePillText: document.getElementById("servicePillText"),
+      enabledWrap: document.getElementById("enabledWrap"),
       enabledToggle: document.getElementById("enabledToggle"),
       enabledLabel: document.getElementById("enabledLabel"),
+      langToggleBtn: document.getElementById("langToggleBtn"),
       checkUpdateBtn: document.getElementById("checkUpdateBtn"),
       refreshBtn: document.getElementById("refreshBtn"),
       restartBanner: document.getElementById("restartBanner"),
@@ -1537,11 +1963,11 @@
 
     function syncAutoStartControls(running) {
       const autoOn = Boolean(el.autoStartWithAgyToggle.checked);
-      el.autoStartWithAgyLabel.textContent = autoOn ? "随 AGY 自启" : "手动启动";
+      el.autoStartWithAgyLabel.textContent = autoOn ? t("autoStartOnLabel") : t("autoStartOffLabel");
       el.manualStartBtn.hidden = autoOn;
       el.startSvcBtn.hidden = autoOn;
       el.manualStartBtn.disabled = busy || Boolean(running);
-      el.manualStartBtn.textContent = running ? "服务运行中" : "一键启动服务";
+      el.manualStartBtn.textContent = running ? t("manualStartRunning") : t("manualStartBtn");
       el.startSvcBtn.disabled = busy || Boolean(running);
     }
 
@@ -1560,26 +1986,24 @@
       const vh = el.voiceHome.value.trim();
       const conflict = Boolean(typed && vh && isPathSameOrInside(vh, typed));
       el.voiceHomeWarn.hidden = !conflict;
-      el.voiceHomeWarn.textContent = conflict
-        ? "冲突：数据目录（VOICE_HOME）不能与 HachiMic 程序目录相同或位于其内部，请改为独立目录（例如加上 -Data 后缀）。"
-        : "";
-      el.autoModeBadge.textContent = autoOn ? "无感自启" : "手动模式";
+      el.voiceHomeWarn.textContent = conflict ? t("voiceHomeConflict") : "";
+      el.autoModeBadge.textContent = autoOn ? t("autoModeAuto") : t("autoModeManual");
       el.autoModeBadge.className = "badge" + (autoOn ? " is-ok" : "");
       if (!typed) {
-        el.pathCheckBadge.textContent = "未配置";
+        el.pathCheckBadge.textContent = t("pathUnset");
         el.pathCheckBadge.className = "badge";
         return;
       }
       if (paths && paths.autoStartRoot === typed) {
         if (paths.autoStartLauncherExists) {
-          el.pathCheckBadge.textContent = "路径有效";
+          el.pathCheckBadge.textContent = t("pathValid");
           el.pathCheckBadge.className = "badge is-ok";
         } else {
-          el.pathCheckBadge.textContent = "未找到 launcher.py";
+          el.pathCheckBadge.textContent = t("pathMissing");
           el.pathCheckBadge.className = "badge is-err";
         }
       } else {
-        el.pathCheckBadge.textContent = "待保存校验";
+        el.pathCheckBadge.textContent = t("pathPending");
         el.pathCheckBadge.className = "badge";
       }
     }
@@ -1622,19 +2046,25 @@
       const paths = state.paths || {};
       const installed = Array.isArray(status.installedProfiles) ? status.installedProfiles : [];
 
+      if (cfg.language === "en" || cfg.language === "zh-CN") {
+        if (cfg.language !== currentLang) {
+          applyLanguage(cfg.language);
+        }
+      }
+
       // Service status pill
       if (status.running) {
         el.servicePill.className = "pill is-ok";
-        el.servicePillText.textContent = `运行中 · ${status.profile || "?"}`;
+        el.servicePillText.textContent = t("serviceRunning", { profile: status.profile || "?" });
       } else {
         el.servicePill.className = "pill";
-        el.servicePillText.textContent = "未运行";
+        el.servicePillText.textContent = t("serviceStopped");
       }
 
       // Global toggle
       const enabled = cfg.enabled !== false;
       el.enabledToggle.checked = enabled;
-      el.enabledLabel.textContent = enabled ? "播报开启" : "已暂停";
+      el.enabledLabel.textContent = enabled ? t("enabledOn") : t("enabledOff");
 
       // Profile cards
       const is06Installed = installed.includes("cuda-06");
@@ -1645,13 +2075,13 @@
       el.cardCuda06.classList.toggle("is-active", active === "cuda-06");
       el.cardCuda17.classList.toggle("is-active", active === "cuda-17");
       el.cardCpu06.classList.toggle("is-active", active === "cpu-06");
-      el.badgeCuda06.textContent = active === "cuda-06" ? "当前使用" : is06Installed ? "已安装" : "未安装";
+      el.badgeCuda06.textContent = active === "cuda-06" ? t("badgeActive") : is06Installed ? t("badgeInstalled") : t("badgeNotInstalled");
       el.badgeCuda06.className =
         "badge" + (active === "cuda-06" ? " is-accent" : is06Installed ? " is-ok" : "");
-      el.badgeCuda17.textContent = active === "cuda-17" ? "当前使用" : is17Installed ? "已安装" : "未安装";
+      el.badgeCuda17.textContent = active === "cuda-17" ? t("badgeActive") : is17Installed ? t("badgeInstalled") : t("badgeNotInstalled");
       el.badgeCuda17.className =
         "badge" + (active === "cuda-17" ? " is-accent" : is17Installed ? " is-ok" : "");
-      el.badgeCpu06.textContent = active === "cpu-06" ? "当前使用" : isCpu06Installed ? "已就绪" : "未安装";
+      el.badgeCpu06.textContent = active === "cpu-06" ? t("badgeActive") : isCpu06Installed ? t("badgeReady") : t("badgeNotInstalled");
       el.badgeCpu06.className =
         "badge" + (active === "cpu-06" ? " is-accent" : isCpu06Installed ? " is-ok" : "");
 
@@ -1661,43 +2091,47 @@
       el.statCudaGraph.textContent = status.cuda_graph || "off";
       el.statMainGraph.textContent = status.main_graph || "off";
       el.statGraphMode.textContent = status.running
-        ? status.low_vram_graph ? "省显存" : "完整"
-        : lowVramOn ? "省显存" : "完整";
-      el.statTransferMode.textContent = active === "cpu-06" ? "整段 (CPU)" : streamOn ? "流式" : "整段";
-      el.statPreview.textContent = status.cuda_preview ? "可用" : "关闭";
-      el.statLoaded.textContent = status.loaded ? "已载入" : "未载入";
+        ? status.low_vram_graph ? t("graphLowVram") : t("graphFull")
+        : lowVramOn ? t("graphLowVram") : t("graphFull");
+      el.statTransferMode.textContent = active === "cpu-06" ? t("transferSegmentCpu") : streamOn ? t("transferStream") : t("transferSegment");
+      el.statPreview.textContent = status.cuda_preview ? t("previewOn") : t("previewOff");
+      el.statLoaded.textContent = status.loaded ? t("loadedYes") : t("loadedNo");
 
       if (active === "cpu-06" && status.cpu_tuning) {
         const ct = status.cpu_tuning;
         const ec = Array.isArray(ct.ecore_ids) && ct.ecore_ids.length > 0
-          ? `能效核 [${ct.ecore_ids.join(",")}]`
-          : "全部核心";
+          ? t("eCores", { ids: ct.ecore_ids.join(",") })
+          : t("allCores");
         el.statCpuWrap.hidden = false;
-        el.statCpuTuning.textContent = `${ec} · ${ct.threads}线程 · ${ct.priority}`;
+        el.statCpuTuning.textContent = t("cpuTuningFmt", {
+          cores: ec,
+          threads: ct.threads,
+          priority: ct.priority,
+        });
       } else {
         el.statCpuWrap.hidden = true;
       }
 
       el.streamingPlaybackToggle.checked = streamOn;
-      el.streamingPlaybackLabel.textContent = streamOn ? "流式" : "整段";
+      el.streamingPlaybackLabel.textContent = streamOn ? t("transferStream") : t("transferSegment");
       el.lowVramGraphToggle.checked = lowVramOn;
-      el.lowVramGraphLabel.textContent = lowVramOn ? "省显存" : "完整";
+      el.lowVramGraphLabel.textContent = lowVramOn ? t("graphLowVram") : t("graphFull");
 
       // Game mode status
       const autoGame = cfg.autoGameMode !== false;
       const gs = state.gameState || {};
       el.autoGameModeToggle.checked = autoGame;
-      el.autoGameModeLabel.textContent = autoGame ? "自动开启" : "已关闭";
+      el.autoGameModeLabel.textContent = autoGame ? t("gameAutoOn") : t("gameAutoOff");
       if (!autoGame) {
         el.gameStatusPill.className = "pill";
-        el.gameStatusText.textContent = "检测已关闭";
+        el.gameStatusText.textContent = t("gameOff");
       } else if (gs.inGame) {
         el.gameStatusPill.className = "pill is-warn";
-        const suffix = gs.autoSwitched ? " · 已切 cpu-06" : "";
-        el.gameStatusText.textContent = `游戏中 (${gs.reason || "已检测"})${suffix}`;
+        const suffix = gs.autoSwitched ? t("gameInSwitched") : "";
+        el.gameStatusText.textContent = t("gameIn", { reason: gs.reason || t("gameDetected") }) + suffix;
       } else {
         el.gameStatusPill.className = "pill is-ok";
-        el.gameStatusText.textContent = "未检测到游戏";
+        el.gameStatusText.textContent = t("gameNone");
       }
 
       el.warmupSvcBtn.disabled = busy || !status.running || status.loaded;
@@ -1727,11 +2161,11 @@
         if (lastAuto.ok) {
           el.autoStartNote.className = "auto-note";
           el.autoStartNote.textContent = lastAuto.started
-            ? `最近一次自启成功（${lastAuto.reason}）`
-            : `最近一次检测：服务已在运行（${lastAuto.reason}）`;
+            ? t("lastAutoOkStarted", { reason: lastAuto.reason })
+            : t("lastAutoOkRunning", { reason: lastAuto.reason });
         } else {
           el.autoStartNote.className = "auto-note is-err";
-          el.autoStartNote.textContent = `最近一次启动失败：${lastAuto.error || "未知错误"}`;
+          el.autoStartNote.textContent = t("lastAutoFail", { err: lastAuto.error || t("unknownErr") });
         }
       } else {
         el.autoStartNote.hidden = true;
@@ -1784,22 +2218,20 @@
       el.restartBanner.hidden = !requiresRestart;
       if (requiresRestart) {
         const verLabel = info.updatedToVersion ? ` v${info.updatedToVersion}` : "";
-        const restartModeHint = autoStartOn
-          ? "重启后将按设置自动拉起 HachiMic 服务。"
-          : "重启后可在设置面板手动点击「一键启动服务」。";
-        el.restartBannerText.textContent = `热更新已完成${verLabel}（旧服务已停止），请完全退出并重启 Antigravity 客户端。${restartModeHint}`;
-        el.updRestartCalloutText.textContent = `热更新前已停止旧服务，新版文件已写入并保留了你的配置。请完全退出并重启 Antigravity 客户端，${restartModeHint}`;
-        el.checkUpdateBtn.textContent = "待重启";
+        const restartModeHint = autoStartOn ? t("updRestartHintAuto") : t("updRestartHintManual");
+        el.restartBannerText.textContent = t("updBannerFmt", { ver: verLabel, hint: restartModeHint });
+        el.updRestartCalloutText.textContent = t("updCalloutFmt", { hint: restartModeHint });
+        el.checkUpdateBtn.textContent = t("pendingRestart");
         el.checkUpdateBtn.classList.add("btn-update-pending");
       } else {
-        el.checkUpdateBtn.textContent = "检查更新";
+        el.checkUpdateBtn.textContent = t("checkUpdate");
         el.checkUpdateBtn.classList.remove("btn-update-pending");
       }
 
       // Badge & versions
-      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.3.2";
+      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.4.0";
       el.updCurrentVer.textContent = `v${curVer}`;
-      el.updLocalMeta.textContent = info.localSha ? `提交 ${info.localSha.slice(0, 7)}` : "本地已安装";
+      el.updLocalMeta.textContent = info.localSha ? t("updCommitFmt", { sha: info.localSha.slice(0, 7) }) : t("updLocalInstalled");
       el.updRemoteVer.textContent = info.remoteVersion ? `v${info.remoteVersion}` : "-";
       if (info.remoteSha) {
         const shortSha = info.remoteSha.slice(0, 7);
@@ -1807,34 +2239,34 @@
         const msgPart = info.remoteCommitMessage ? ` · ${info.remoteCommitMessage}` : "";
         el.updCommitMeta.textContent = `${shortSha}${datePart}${msgPart}`;
       } else if (checking) {
-        el.updCommitMeta.textContent = "正在连接 GitHub…";
+        el.updCommitMeta.textContent = t("updConnecting");
       } else if (info.error && !info.remoteVersion) {
-        el.updCommitMeta.textContent = "获取失败";
+        el.updCommitMeta.textContent = t("updFetchFailed");
       } else {
-        el.updCommitMeta.textContent = info.checkedAt ? "已检查" : "等待检查…";
+        el.updCommitMeta.textContent = info.checkedAt ? t("updChecked") : t("updWaitingCheck");
       }
 
       // Status pill
       if (checking) {
-        el.updateStatusBadge.textContent = "检查中…";
+        el.updateStatusBadge.textContent = t("updChecking");
         el.updateStatusBadge.className = "badge";
       } else if (updating) {
-        el.updateStatusBadge.textContent = "热更新中…";
+        el.updateStatusBadge.textContent = t("updUpdating");
         el.updateStatusBadge.className = "badge is-accent";
       } else if (requiresRestart && status === "completed") {
-        el.updateStatusBadge.textContent = "待重启";
+        el.updateStatusBadge.textContent = t("pendingRestart");
         el.updateStatusBadge.className = "badge is-ok";
       } else if (status === "available") {
-        el.updateStatusBadge.textContent = info.hasVersionUpdate ? "发现新版本" : "发现新提交";
+        el.updateStatusBadge.textContent = info.hasVersionUpdate ? t("updAvailable") : t("updNewCommit");
         el.updateStatusBadge.className = "badge is-accent";
       } else if (status === "up_to_date") {
-        el.updateStatusBadge.textContent = "已是最新";
+        el.updateStatusBadge.textContent = t("updUpToDate");
         el.updateStatusBadge.className = "badge is-ok";
       } else if (status === "error") {
-        el.updateStatusBadge.textContent = "出错";
+        el.updateStatusBadge.textContent = t("updError");
         el.updateStatusBadge.className = "badge is-err";
       } else {
-        el.updateStatusBadge.textContent = "准备就绪";
+        el.updateStatusBadge.textContent = t("updReady");
         el.updateStatusBadge.className = "badge";
       }
 
@@ -1896,7 +2328,7 @@
         el.applyUpdateBtn.hidden = false;
         el.applyUpdateBtn.disabled = true;
         el.applyUpdateBtn.className = "btn btn-sm btn-primary";
-        el.applyUpdateBtn.textContent = "热更新中…";
+        el.applyUpdateBtn.textContent = t("updUpdating");
         ensureUpdatePolling();
       } else {
         stopUpdatePolling();
@@ -1906,17 +2338,17 @@
           el.applyUpdateBtn.hidden = false;
           el.applyUpdateBtn.disabled = false;
           el.applyUpdateBtn.className = "btn btn-sm btn-primary";
-          el.applyUpdateBtn.textContent = "立即热更新";
+          el.applyUpdateBtn.textContent = t("updApply");
         } else if (status === "up_to_date") {
           el.applyUpdateBtn.hidden = false;
           el.applyUpdateBtn.disabled = false;
           el.applyUpdateBtn.className = "btn btn-sm";
-          el.applyUpdateBtn.textContent = "强制重新同步";
+          el.applyUpdateBtn.textContent = t("updForceSync");
         } else if (status === "error" && hasLogs) {
           el.applyUpdateBtn.hidden = false;
           el.applyUpdateBtn.disabled = false;
           el.applyUpdateBtn.className = "btn btn-sm btn-primary";
-          el.applyUpdateBtn.textContent = "重试热更新";
+          el.applyUpdateBtn.textContent = t("updRetry");
         } else {
           el.applyUpdateBtn.hidden = true;
         }
@@ -1931,7 +2363,7 @@
 
     async function triggerCheckUpdate() {
       openUpdateDialog();
-      const currentVer = (appState && appState.pluginVersion) || "0.3.2";
+      const currentVer = (appState && appState.pluginVersion) || "0.4.0";
       if (!isEmbedded) {
         renderPluginUpdate({
           checking: false,
@@ -1953,7 +2385,7 @@
         ...(appState && appState.pluginUpdate),
         checking: true,
         status: "checking",
-        stageLabel: "正在连接 GitHub 检查最新版本…",
+        stageLabel: t("updCheckConnecting"),
         currentVersion: currentVer,
         error: "",
       });
@@ -1971,7 +2403,7 @@
           checking: false,
           status: "error",
           stageLabel: "检查更新失败",
-          error: "检查更新失败：" + err.message,
+          error: t("updCheckFail", { err: err.message }),
         });
       }
     }
@@ -2020,7 +2452,7 @@
           updating: false,
           status: "error",
           stageLabel: "热更新启动失败",
-          error: "热更新启动失败：" + err.message,
+          error: t("updStartFail", { err: err.message }),
         });
       }
     }
@@ -2053,13 +2485,13 @@
 
       if (running) {
         const step = info.totalSteps > 1 ? ` (${info.stepIndex}/${info.totalSteps})` : "";
-        el.downloadStatusText.textContent = `正在调用 voice.cmd 下载 ${info.currentProfile || info.model}${step}…`;
+        el.downloadStatusText.textContent = t("dlRunning", { profile: info.currentProfile || info.model, step });
         el.downloadStatusText.className = "status-text is-warn";
         ensureDownloadPolling();
       } else {
         stopDownloadPolling();
         if (info.ok === true) {
-          el.downloadStatusText.textContent = "模型下载完成，点击上方卡片即可切换使用。";
+          el.downloadStatusText.textContent = t("dlDone");
           el.downloadStatusText.className = "status-text is-ok";
         } else if (info.error) {
           el.downloadStatusText.textContent = info.error;
@@ -2082,13 +2514,15 @@
         const res = await sendRequest("tools/call", { name: "app_get_state", arguments: {} });
         if (res && res.structuredContent) renderState(res.structuredContent, preserveInputs);
       } catch (err) {
-        setSaveStatus("加载失败：" + err.message, "err");
+        setSaveStatus(t("loadFail", { err: err.message }), "err");
       }
     }
 
-    async function saveConfig({ startIfConfigured = true, statusHint = "" } = {}) {
+    async function saveConfig({ startIfConfigured = true, statusHint = "", languageOverride = null } = {}) {
+      const targetLang = languageOverride || currentLang;
       const payload = {
         enabled: el.enabledToggle.checked,
+        language: targetLang,
         autoStartWithAgy: el.autoStartWithAgyToggle.checked,
         autoStartPath: el.autoStartPath.value.trim(),
         voiceHome: el.voiceHome.value.trim(),
@@ -2103,10 +2537,10 @@
         startIfConfigured,
       };
       if (!isEmbedded) {
-        setSaveStatus("预览模式：已模拟保存", "ok");
+        setSaveStatus(languageOverride ? t("langSwitched") : t("previewSaved"), "ok");
         return;
       }
-      setBusy(true, statusHint || "正在保存配置…");
+      setBusy(true, statusHint || t("saving"));
       try {
         const res = await sendRequest("tools/call", {
           name: "app_save_settings",
@@ -2114,17 +2548,23 @@
         });
         const sc = res && res.structuredContent;
         if (sc) renderState(sc, false);
-        if (sc && sc.autoStartResult && !sc.autoStartResult.ok) {
-          setSaveStatus("已保存，但重启/启动失败：" + sc.autoStartResult.error, "err");
+        if (languageOverride) {
+          if (sc && sc.languageSync && !sc.languageSync.ok) {
+            setSaveStatus(t("langSwitchFailed", { err: sc.languageSync.error || t("unknownErr") }), "warn");
+          } else {
+            setSaveStatus(t("langSwitched"), "ok");
+          }
+        } else if (sc && sc.autoStartResult && !sc.autoStartResult.ok) {
+          setSaveStatus(t("savedStartFail", { err: sc.autoStartResult.error }), "err");
         } else if (sc && sc.restartedForGraphMode) {
-          setSaveStatus(`已切换为${payload.lowVramGraph ? "省显存" : "完整"}图捕获模式并重启服务`, "ok");
+          setSaveStatus(t("savedGraphRestarted", { mode: payload.lowVramGraph ? t("graphLowVram") : t("graphFull") }), "ok");
         } else if (sc && sc.autoStartResult && sc.autoStartResult.started) {
-          setSaveStatus("配置已保存，已自动拉起 HachiMic 服务", "ok");
+          setSaveStatus(t("savedAutoStarted"), "ok");
         } else {
-          setSaveStatus("配置已保存", "ok");
+          setSaveStatus(t("saved"), "ok");
         }
       } catch (err) {
-        setSaveStatus("保存失败：" + err.message, "err");
+        setSaveStatus(t("saveFail", { err: err.message }), "err");
       } finally {
         setBusy(false);
         if (appState) renderState(appState, true);
@@ -2133,7 +2573,7 @@
 
     async function switchProfile(target) {
       if (!isEmbedded) return;
-      setBusy(true, `正在切换到 ${target} 并重启服务…`);
+      setBusy(true, t("switching", { profile: target }));
       try {
         const res = await sendRequest("tools/call", {
           name: "app_switch_profile",
@@ -2142,12 +2582,12 @@
         const sc = res && res.structuredContent;
         if (sc) renderState(sc, true);
         if (res && res.isError) {
-          setSaveStatus("切换失败：" + (sc?.switchResult?.error || "未知错误"), "err");
+          setSaveStatus(t("switchFail", { err: sc?.switchResult?.error || t("unknownErr") }), "err");
         } else {
-          setSaveStatus(`已切换到 ${target}（已触发预热）`, "ok");
+          setSaveStatus(t("switched", { profile: target }), "ok");
         }
       } catch (err) {
-        setSaveStatus("切换失败：" + err.message, "err");
+        setSaveStatus(t("switchFail", { err: err.message }), "err");
       } finally {
         setBusy(false);
         if (appState) renderState(appState, true);
@@ -2157,10 +2597,10 @@
     async function serviceControl(action) {
       if (!isEmbedded) return;
       const labels = {
-        start: "正在启动服务…",
-        stop: "正在停止服务…",
-        warmup: "正在触发预热…",
-        open_studio: "正在打开 HachiMic 工作室网页…",
+        start: t("svcStart"),
+        stop: t("svcStop"),
+        warmup: t("svcWarmup"),
+        open_studio: t("svcOpenStudio"),
       };
       setBusy(true, labels[action] || "执行中…");
       try {
@@ -2171,18 +2611,18 @@
         const sc = res && res.structuredContent;
         if (sc) renderState(sc, true);
         if (res && res.isError) {
-          setSaveStatus("操作失败：" + (sc?.actionResult?.error || "未知错误"), "err");
+          setSaveStatus(t("opFail", { err: sc?.actionResult?.error || t("unknownErr") }), "err");
         } else {
           const okLabels = {
-            start: "服务已启动",
-            stop: "服务已停止",
-            warmup: "已触发模型预热",
-            open_studio: "已在浏览器打开 " + (sc?.actionResult?.url || "HachiMic 工作室"),
+            start: t("svcStartOk"),
+            stop: t("svcStopOk"),
+            warmup: t("svcWarmupOk"),
+            open_studio: t("svcStudioOk", { url: sc?.actionResult?.url || "HachiMic" }),
           };
           setSaveStatus(okLabels[action] || "操作完成", "ok");
         }
       } catch (err) {
-        setSaveStatus("操作失败：" + err.message, "err");
+        setSaveStatus(t("opFail", { err: err.message }), "err");
       } finally {
         setBusy(false);
         if (appState) renderState(appState, true);
@@ -2194,7 +2634,7 @@
       if (!text) return;
       if (!isEmbedded) return;
       setBusy(true);
-      el.testStatus.textContent = "正在流式合成并播放…";
+      el.testStatus.textContent = t("testing");
       el.testStatus.className = "status-text is-warn";
       try {
         const res = await sendRequest("tools/call", {
@@ -2206,17 +2646,17 @@
         const sr = sc && sc.speakResult;
         if (sr && sr.ok && !sr.skipped) {
           renderMetrics(sr);
-          el.testStatus.textContent = `播放完成 · 交付方式 ${sr.delivery} · 首包 ${sr.first_pcm_ms ?? "-"} ms`;
+          el.testStatus.textContent = t("testOk", { delivery: sr.delivery, ms: sr.first_pcm_ms ?? "-" });
           el.testStatus.className = "status-text is-ok";
         } else if (sr && sr.skipped) {
-          el.testStatus.textContent = `已跳过：${sr.reason}`;
+          el.testStatus.textContent = t("testSkip", { reason: sr.reason });
           el.testStatus.className = "status-text is-warn";
         } else {
-          el.testStatus.textContent = `试听失败：${sr?.error || "未知错误"}`;
+          el.testStatus.textContent = t("testFail", { err: sr?.error || t("unknownErr") });
           el.testStatus.className = "status-text is-err";
         }
       } catch (err) {
-        el.testStatus.textContent = `试听失败：${err.message}`;
+        el.testStatus.textContent = t("testFail", { err: err.message });
         el.testStatus.className = "status-text is-err";
       } finally {
         setBusy(false);
@@ -2225,6 +2665,15 @@
     }
 
     // Wire events
+    el.langToggleBtn.addEventListener("click", () => {
+      const nextLang = currentLang === "en" ? "zh-CN" : "en";
+      applyLanguage(nextLang);
+      if (appState) {
+        if (appState.config) appState.config.language = nextLang;
+        renderState(appState, true);
+      }
+      saveConfig({ startIfConfigured: false, languageOverride: nextLang });
+    });
     el.refreshBtn.addEventListener("click", () => loadState(false));
     el.checkUpdateBtn.addEventListener("click", () => {
       const pu = appState && appState.pluginUpdate;
@@ -2257,38 +2706,38 @@
     });
     el.saveBtn.addEventListener("click", () => saveConfig({ startIfConfigured: true }));
     el.enabledToggle.addEventListener("change", () => {
-      el.enabledLabel.textContent = el.enabledToggle.checked ? "播报开启" : "已暂停";
+      el.enabledLabel.textContent = el.enabledToggle.checked ? t("enabledOn") : t("enabledOff");
       saveConfig({ startIfConfigured: false });
     });
     el.streamingPlaybackToggle.addEventListener("change", () => {
-      el.streamingPlaybackLabel.textContent = el.streamingPlaybackToggle.checked ? "流式" : "整段";
-      el.statTransferMode.textContent = el.streamingPlaybackToggle.checked ? "流式" : "整段";
-      saveConfig({ startIfConfigured: false, statusHint: "正在保存传输模式…" });
+      el.streamingPlaybackLabel.textContent = el.streamingPlaybackToggle.checked ? t("transferStream") : t("transferSegment");
+      el.statTransferMode.textContent = el.streamingPlaybackToggle.checked ? t("transferStream") : t("transferSegment");
+      saveConfig({ startIfConfigured: false, statusHint: t("streamSaving") });
     });
     el.lowVramGraphToggle.addEventListener("change", () => {
-      el.lowVramGraphLabel.textContent = el.lowVramGraphToggle.checked ? "省显存" : "完整";
+      el.lowVramGraphLabel.textContent = el.lowVramGraphToggle.checked ? t("graphLowVram") : t("graphFull");
       const running = Boolean(appState && appState.status && appState.status.running);
       saveConfig({
         startIfConfigured: false,
-        statusHint: running ? "正在应用图捕获模式并重启服务…" : "正在保存图捕获模式…",
+        statusHint: running ? t("graphRestarting") : t("graphSaving"),
       });
     });
     el.cardCuda06.addEventListener("click", () => switchProfile("cuda-06"));
     el.cardCuda17.addEventListener("click", () => switchProfile("cuda-17"));
     el.cardCpu06.addEventListener("click", () => switchProfile("cpu-06"));
     el.autoGameModeToggle.addEventListener("change", () => {
-      el.autoGameModeLabel.textContent = el.autoGameModeToggle.checked ? "自动开启" : "已关闭";
-      saveConfig({ startIfConfigured: false, statusHint: "正在更新自动游戏模式…" });
+      el.autoGameModeLabel.textContent = el.autoGameModeToggle.checked ? t("gameAutoOn") : t("gameAutoOff");
+      saveConfig({ startIfConfigured: false, statusHint: t("gameUpdating") });
     });
     el.probeGameBtn.addEventListener("click", async () => {
       if (!isEmbedded) return;
-      setBusy(true, "正在检测游戏状态…");
+      setBusy(true, t("probeRunning"));
       try {
         const res = await sendRequest("tools/call", { name: "app_probe_game", arguments: {} });
         if (res && res.structuredContent) renderState(res.structuredContent, true);
-        setSaveStatus("游戏状态检测完成", "ok");
+        setSaveStatus(t("probeDone"), "ok");
       } catch (err) {
-        setSaveStatus("检测失败：" + err.message, "err");
+        setSaveStatus(t("probeFail", { err: err.message }), "err");
       } finally {
         setBusy(false);
         if (appState) renderState(appState, true);
@@ -2303,8 +2752,8 @@
       saveConfig({
         startIfConfigured: el.autoStartWithAgyToggle.checked,
         statusHint: el.autoStartWithAgyToggle.checked
-          ? "正在开启随 Antigravity 自动启动…"
-          : "正在切换为手动启动模式…",
+          ? t("autoEnableMsg")
+          : t("autoDisableMsg"),
       });
     });
     el.manualStartBtn.addEventListener("click", async () => {
@@ -2312,7 +2761,7 @@
       const typed = el.autoStartPath.value.trim();
       const savedPath = (appState && appState.config && appState.config.autoStartPath) || "";
       if (typed !== savedPath) {
-        await saveConfig({ startIfConfigured: false, statusHint: "正在保存路径并准备启动…" });
+        await saveConfig({ startIfConfigured: false, statusHint: t("savingForStart") });
       }
       await serviceControl("start");
     });
@@ -2328,11 +2777,11 @@
       const savedHome = (appState && appState.config && appState.config.voiceHome) || "";
       if (installRoot && voiceHome && isPathSameOrInside(voiceHome, installRoot)) {
         updatePathBadges(appState && appState.paths);
-        setSaveStatus("数据目录不能与 HachiMic 程序目录相同或位于其内部，请先修改后再下载。", "err");
+        setSaveStatus(t("dlConflict"), "err");
         return;
       }
       if (installRoot !== savedRoot || voiceHome !== savedHome) {
-        await saveConfig({ startIfConfigured: false, statusHint: "正在保存路径配置…" });
+        await saveConfig({ startIfConfigured: false, statusHint: t("savingPaths") });
       }
       el.downloadModelBtn.disabled = true;
       try {
@@ -2343,13 +2792,13 @@
         const sc = res && res.structuredContent;
         if (sc) renderState(sc, true);
         if (res && res.isError) {
-          setSaveStatus("下载启动失败：" + (sc?.installResult?.error || "未知错误"), "err");
+          setSaveStatus(t("dlStartFail", { err: sc?.installResult?.error || t("unknownErr") }), "err");
         } else {
-          setSaveStatus(`已开始调用 voice.cmd 下载 ${model}…`, "warn");
+          setSaveStatus(t("dlStartOk", { model }), "warn");
           ensureDownloadPolling();
         }
       } catch (err) {
-        setSaveStatus("下载启动失败：" + err.message, "err");
+        setSaveStatus(t("dlStartFail", { err: err.message }), "err");
       } finally {
         if (appState) renderState(appState, true);
       }
@@ -2363,9 +2812,9 @@
           arguments: {},
         });
         if (res && res.structuredContent) renderState(res.structuredContent, true);
-        setSaveStatus("已请求取消模型下载", "warn");
+        setSaveStatus(t("dlCancelReq"), "warn");
       } catch (err) {
-        setSaveStatus("取消失败：" + err.message, "err");
+        setSaveStatus(t("dlCancelFail", { err: err.message }), "err");
       } finally {
         el.cancelDownloadBtn.disabled = false;
       }
@@ -2378,13 +2827,13 @@
       if (appState && appState.paths && appState.paths.detectedRoot) {
         el.autoStartPath.value = appState.paths.detectedRoot;
         updatePathBadges(appState.paths);
-        setSaveStatus("已填入检测路径，点击「保存配置」生效", "warn");
+        setSaveStatus(t("pathFilled"), "warn");
       }
     });
     el.clearPathBtn.addEventListener("click", () => {
       el.autoStartPath.value = "";
       updatePathBadges(appState && appState.paths);
-      setSaveStatus("已清空，保存后将恢复为手动启动模式", "warn");
+      setSaveStatus(t("pathCleared"), "warn");
     });
 
     window.addEventListener("keydown", (event) => {
@@ -2399,6 +2848,7 @@
         renderState({
           config: {
             enabled: true,
+            language: "zh-CN",
             autoStartWithAgy: false,
             autoStartPath: "",
             voiceHome: "C:\\Users\\demo\\AppData\\Local\\HachiMic",
@@ -2437,12 +2887,12 @@
             running: false,
             logs: [],
           },
-          pluginVersion: "0.3.2",
+          pluginVersion: "0.4.0",
           pluginUpdate: {
             checking: false,
             updating: false,
             status: "idle",
-            currentVersion: "0.3.2",
+            currentVersion: "0.4.0",
             logs: [],
           },
           lastMetrics: {
@@ -2452,13 +2902,13 @@
             duration: 3.1,
           },
         });
-        setSaveStatus("独立预览模式");
+        setSaveStatus(t("previewMode"));
         return;
       }
 
       try {
         const initRes = await sendRequest("ui/initialize", {
-          appInfo: { name: "HachiMic 语音设置", version: "0.3.2" },
+          appInfo: { name: "HachiMic 语音设置", version: "0.4.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
           protocolVersion: "2026-01-26",
         });
@@ -2466,7 +2916,7 @@
         sendNotification("ui/notifications/initialized");
         await loadState(false);
       } catch (err) {
-        setSaveStatus("初始化失败：" + err.message, "err");
+        setSaveStatus(t("initFail", { err: err.message }), "err");
       }
     })();
   </script>

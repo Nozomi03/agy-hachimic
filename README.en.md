@@ -15,6 +15,18 @@ Daily synthesis and the settings UI talk strictly to `127.0.0.1` loopback (zero 
 
 ---
 
+## Screenshots & Demo
+
+| English Settings Panel (`cuda-17` Low-VRAM Dual Graph + Stream) | One-Click Switch to 简体中文 (Syncs Rules & Skill) |
+| :---: | :---: |
+| <img src="./docs/images/panel-en.jpg" alt="HachiMic Voice Settings Panel (English)" width="420" /> | <img src="./docs/images/panel-zh.jpg" alt="HachiMic 语音设置面板（简体中文）" width="420" /> |
+
+### Live Voice Demo (With Audio)
+
+https://github.com/user-attachments/assets/479ee29c-e9e1-434c-a9d2-d00ae2bb87df
+
+---
+
 ## Quick Install
 
 ### Option 1: Let AI (Antigravity) Install It (Recommended)

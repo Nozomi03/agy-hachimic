@@ -15,6 +15,18 @@
 
 ---
 
+## 界面与演示
+
+| 简体中文设置面板（`cuda-17` 省显存双图 + 流式） | 一键切换 English 界面（同步规则与技能） |
+| :---: | :---: |
+| <img src="./docs/images/panel-zh.jpg" alt="HachiMic 语音设置面板（简体中文）" width="420" /> | <img src="./docs/images/panel-en.jpg" alt="HachiMic Voice Settings Panel (English)" width="420" /> |
+
+### 实机语音演示（含声音）
+
+https://github.com/user-attachments/assets/479ee29c-e9e1-434c-a9d2-d00ae2bb87df
+
+---
+
 ## 快速安装
 
 ### 方式一：发给 AI（Antigravity）自动安装（推荐）

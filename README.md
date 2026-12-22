@@ -75,24 +75,39 @@ cd agy-hachimic
 
 ---
 
-## 进阶说明（点击展开）
+## 可选：上游 HachiMic 后端 8 文件增强补丁（作用与边界）
 
-<details>
-<summary><b>可选：HachiMic 后端 8 文件增强补丁（1.7B 流式 / 省显存双图 / 退出联动）</b></summary>
+**先划清边界（纯可选 · 零侵入 · 可一键还原）：**
 
-停止 HachiMic 服务后执行（自动备份原文件为 `*.orig.bak`，详见 [patches/README.md](./patches/README.md)）：
+- **不打补丁也能用**：配合**原版上游 HachiMic** 即可正常使用基础播报、图形化设置面板、模型下载、省流模式与热更新。
+- **环境变量显式开启（Opt-in）**：所有增强逻辑均由本插件启动服务时传入的环境变量按需开启；直接手动使用上游 HachiMic 工作室时**不改变上游默认行为**。
+- **明确修改边界**：仅替换 `<HachiMic根目录>\studio\` 下以下 8 个 Python 源码文件，**绝不触碰**模型权重、私人音色、`VOICE_HOME`（存放模型等数据的路径）或便携 Python 运行时；本补丁为第三方按 [Apache-2.0](./LICENSE) 协议提供的可选增强（非上游官方版本，逐文件修改声明见 [NOTICE](./NOTICE)）。
+- **安全可逆**：执行脚本前需先停止 HachiMic 服务，脚本自动将原文件备份为 `*.orig.bak`（不覆盖已有备份），随时可用 `-Revert` 一键恢复原版上游文件。
+
+| # | 文件（`studio/` 下） | 做了什么修改 | 触发边界 / 开关 |
+| :-: | :--- | :--- | :--- |
+| 1 | `renders.py` | 给 `Job` 增加可选 `skip_asr` 字段，跳过阻塞 CPU 的 SenseVoice 听写校验，降低简报首包等待 | 仅 `transient=True` 临时简报生效，不影响工作室正常渲染 |
+| 2 | `cuda_preview.py` | 将流式参考音长度下限放宽至 36 帧并左补零至窗口长度，让 4 秒 `kimi` 等短预设音色也能流式输出 | 仅作用于短参考音流式预览 |
+| 3 | `server.py` | Windows 下通过 `OpenProcess` + `WaitForSingleObject` 监听父进程退出，自动停服并清理 `control` 标记 | 仅传入 `HACHIMIC_PARENT_PID` 时启用 |
+| 4 | `cuda_predictor.py` | 扩展残差预测图捕获支持 `1b7`（`hidden_size=2048`），使 `1.7B` 模型可用 CUDA Graph | 仅 `VOICE_ENABLE_17B_GRAPH=1` 时启用 |
+| 5 | `cuda_talker.py` | 参数化 `MainReplay` 的 `hidden_size` 与 `attention_limit`，跳过大显存池使 `1.7B` 双图可在 8 GiB 显存运行 | 仅 `VOICE_ENABLE_17B_GRAPH=1` / `VOICE_LOW_VRAM_GRAPH=1` 时启用 |
+| 6 | `settings.py` | 当 `runtimes/cpu` 未安装时，允许 `cpu-06` 直接复用已有 `cu128` 便携环境，免重复下载整套运行时 | 仅 `VOICE_REUSE_CU128_FOR_CPU=1` 时启用 |
+| 7 | `torch_engine.py` | Windows 下支持 CPU 线程数、Intel 混合架构能效核亲和性绑定（非混合架构自动跳过）与 `BelowNormal` 优先级 | 仅 `VOICE_CPU_THREADS` / `VOICE_CPU_ECORE_ONLY=1` / `VOICE_CPU_BELOW_NORMAL=1` 时启用 |
+| 8 | `service.py` | 在 `/api/status` 中透出 `cuda_preview`、`low_vram_graph` 与 `cpu_tuning` 状态字段供设置面板显示 | 只读状态字段扩展，不改推理逻辑 |
 
 ```powershell
-# 应用补丁
+# 应用增强补丁（先停止 HachiMic 服务）
 powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachimic\patches\apply-hachimic-enhancements.ps1" -HachiMicRoot "D:\HachiMic"
 
-# 一键还原
+# 一键还原为原版上游文件
 powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachimic\patches\apply-hachimic-enhancements.ps1" -HachiMicRoot "D:\HachiMic" -Revert
 ```
 
-解锁能力：`skip_asr` 跳过阻塞听写、`kimi` 短参考音流式、`cuda-17` 双 CUDA Graph + 省显存图捕获（8 GiB 显卡可用）、`cpu-06` 复用 `cu128` + Intel 能效核绑定、`HACHIMIC_PARENT_PID` 父进程退出联动清理。
+原版 vs 增强能力对比表详见 [patches/README.md](./patches/README.md)。
 
-</details>
+---
+
+## 进阶说明（点击展开）
 
 <details>
 <summary><b>实测延迟参考（RTX 3070 8 GiB + i5-12600KF）</b></summary>

@@ -75,24 +75,39 @@ cd agy-hachimic
 
 ---
 
-## Advanced Details (Expandable)
+## Optional: 8-File Upstream HachiMic Backend Patch (Scope & Boundaries)
 
-<details>
-<summary><b>Optional: 8-File HachiMic Backend Enhancement Patch</b></summary>
+**Clear boundaries first (optional · non-invasive · one-command revert):**
 
-Stop the HachiMic service first (automatically backs up originals to `*.orig.bak`; see [patches/README.md](./patches/README.md)):
+- **Works without patching**: Standard voice briefings, the GUI settings panel, model downloads, Eco Mode, and hot updates work with **stock upstream HachiMic**.
+- **Explicitly opt-in via environment variables**: Every enhancement is gated behind env vars passed by this plugin when launching the service; using upstream HachiMic Studio manually keeps **upstream default behavior unchanged**.
+- **Strict modification boundary**: Only replaces the 8 Python files below inside `<HachiMicRoot>\studio\`. It **never touches** model weights, custom voices, `VOICE_HOME` (the directory storing models and data), or portable Python runtimes. Distributed as an optional third-party enhancement under [Apache-2.0](./LICENSE) (not an official upstream release; file-by-file modification notices are in [NOTICE](./NOTICE)).
+- **Safely reversible**: Stop HachiMic before applying; originals are backed up to `*.orig.bak` (never overwriting existing backups) and can be restored anytime with `-Revert`.
+
+| # | File (under `studio/`) | What Changed | Trigger Boundary / Flag |
+| :-: | :--- | :--- | :--- |
+| 1 | `renders.py` | Adds optional `skip_asr` on `Job` to skip blocking CPU SenseVoice ASR checks for faster first-audio latency | Only when `transient=True` (does not affect normal Studio renders) |
+| 2 | `cuda_preview.py` | Relaxes reference audio floor to 36 frames and left-pads to window size so short presets (e.g., 4s `kimi`) can stream | Applies only to short-reference streaming previews |
+| 3 | `server.py` | Windows parent-process watchdog via `OpenProcess` + `WaitForSingleObject` to stop cleanly and remove `control` on host exit | Only when `HACHIMIC_PARENT_PID` is set |
+| 4 | `cuda_predictor.py` | Extends residual CUDA Graph capture to support `1b7` (`hidden_size=2048`) | Only when `VOICE_ENABLE_17B_GRAPH=1` |
+| 5 | `cuda_talker.py` | Parameterizes `MainReplay` `hidden_size` and `attention_limit` to fit `1.7B` dual graphs inside 8 GiB VRAM | Only when `VOICE_ENABLE_17B_GRAPH=1` / `VOICE_LOW_VRAM_GRAPH=1` |
+| 6 | `settings.py` | Allows `cpu-06` to reuse an existing `cu128` portable runtime when `runtimes/cpu` is not installed | Only when `VOICE_REUSE_CU128_FOR_CPU=1` |
+| 7 | `torch_engine.py` | Windows CPU thread count, Intel hybrid E-core affinity (auto-skipped on non-hybrid CPUs), and `BelowNormal` priority | Only when `VOICE_CPU_THREADS` / `VOICE_CPU_ECORE_ONLY=1` / `VOICE_CPU_BELOW_NORMAL=1` |
+| 8 | `service.py` | Exposes `cuda_preview`, `low_vram_graph`, and `cpu_tuning` in `/api/status` for the settings UI | Read-only telemetry fields; no inference change |
 
 ```powershell
-# Apply patch
+# Apply patch (stop HachiMic first)
 powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachimic\patches\apply-hachimic-enhancements.ps1" -HachiMicRoot "D:\HachiMic"
 
 # Revert to upstream originals
 powershell -ExecutionPolicy Bypass -File "$HOME\.gemini\config\plugins\agy-hachimic\patches\apply-hachimic-enhancements.ps1" -HachiMicRoot "D:\HachiMic" -Revert
 ```
 
-Unlocks `skip_asr`, `kimi` short-reference streaming, `cuda-17` dual CUDA Graph + low-VRAM capture (fits 8 GiB VRAM), `cpu-06` `cu128` reuse + E-core binding, and `HACHIMIC_PARENT_PID` exit cleanup.
+See [patches/README.md](./patches/README.md) for the stock vs. patched comparison table.
 
-</details>
+---
+
+## Advanced Details (Expandable)
 
 <details>
 <summary><b>Benchmark Reference (RTX 3070 8 GiB + i5-12600KF)</b></summary>

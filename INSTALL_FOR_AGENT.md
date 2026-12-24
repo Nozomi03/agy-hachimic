@@ -10,17 +10,9 @@
    node -v
    ```
    若缺失或版本过低，请提示用户先安装 Node.js LTS 再继续。
-3. **Python 环境预检（按需探测，不强迫全局安装）**：
-   - **推理服务**（`launcher.py serve`）：严格使用上游 HachiMic 在 `VOICE_HOME\runtimes\` 下自动拉取的隔离便携 Python，**不要**改用用户全局 Python 以免版本/CUDA 冲突。
-   - **插件轻量辅助脚本**（流式播放、游戏检测、`Stop` 钩子兜底）：仅依赖 Python 标准库，会按「`VOICE_HOME\tools\cli` → `VOICE_HOME\runtimes\cu128` / `cpu` → 本机系统 Python 3」自动回退识别。
-   - 预检时顺便探测本机是否已有 HachiMic 便携 Python 或真实的系统 Python 3（避开 Windows Store 占位符 `WindowsApps\python.exe`）：
-     ```powershell
-     py -3 --version 2>$null; if ($LASTEXITCODE -ne 0) { python --version 2>$null }
-     ```
-   - 若已检测到其一：直接说明将优先复用该环境，继续下一步。
-   - 若两者均未检测到：向用户说明在设置面板点击「下载模型」时上游会自动拉取隔离便携 Python（零污染），并通过 `ask_question`（其他客户端使用编号列表）询问：
-     1. `无需单独安装，稍后通过 HachiMic 面板「下载模型」自动拉取隔离便携环境（推荐）`
-     2. `顺便帮我安装系统 Python 3（如 winget install Python.Python.3.12）`
+3. **原生组件与 Python 环境说明**：
+   - **插件辅助组件**（流式播放器、多屏游戏检测、`Stop` 钩子、HTTP 播报）：已全面重构为纯 C++20 静态链接 `bin/hachimic-native.exe`（仅依赖 6 个系统 DLL），**本机无需安装 Python 3**。`install.ps1` 与面板热更新会自动从 GitHub Releases 下载并校验 `SHA256SUMS.txt`；若网络受限无法拉取 Release，可按提示在本地用 CMake + MSVC 编译。
+   - **推理服务**（`launcher.py serve`）：严格使用上游 HachiMic 在 `VOICE_HOME\runtimes\`（存放模型、音色与运行环境等数据的路径）下自动拉取的隔离便携 Python，**不要**改用用户全局 Python 以免版本/CUDA 冲突。
 4. **向用户提供选项确认上游 HachiMic 处理方式**（在 Antigravity 中优先调用 `ask_question` 弹出可点击选项卡片；其他客户端使用编号列表询问。如果用户已在首条消息里直接提供了路径，可跳过本问直接核验路径）：
    - **问题**：是否需要先帮你安装上游 HachiMic（[Hajimi0721owo/HachiMic](https://github.com/Hajimi0721owo/HachiMic)）？
    - **选项**：
@@ -98,7 +90,7 @@
 node "$HOME\.gemini\config\plugins\agy-hachimic\tests\run-tests.mjs"
 ```
 
-确认全部显示 `[PASS]`（JSON 清单与 MCP 命名空间、JS/Python 语法、零硬编码个人路径、PowerShell 脚本语法、`Stop` 钩子 5/5 场景）。
+确认全部 9 项显示 `[PASS]`（JSON 清单与 MCP 命名空间、PowerShell/Node/Python 补丁语法、零硬编码个人路径、`hachimic-native 0.5.0` 版本与 `player`/`game-watcher` 协议、`Stop` 钩子 8/8 场景）。
 
 ## 5. 收尾告知用户
 

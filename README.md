@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-0078D6.svg)](#环境与硬件支持)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933.svg)](#环境与硬件支持)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#环境与硬件支持)
+[![Native](https://img.shields.io/badge/Native-C%2B%2B20_%2FMT-659AD2.svg)](#环境与硬件支持)
 
 **简体中文** | [English](./README.en.md)
 
@@ -11,7 +11,7 @@
 
 > **还没安装过上游 HachiMic？** 不用提前手动折腾——把本插件交给 AI（Antigravity）安装时，**AI 会先主动询问你是否需要帮忙一起安装上游 HachiMic**，再一步步引导配置路径。
 
-日常语音合成与设置面板仅访问本机 `127.0.0.1` 回环接口（零 CDN、零遥测；仅在你主动点击「下载模型」或「检查更新」时联网）。推理严格使用上游 HachiMic 的隔离便携 Python 环境，辅助脚本优先复用该环境，缺失时自动回退识别本机 Python 3。
+日常语音合成与设置面板仅访问本机 `127.0.0.1` 回环接口（零 CDN、零遥测；仅在安装/热更新拉取 `hachimic-native.exe`、点击「下载模型」或「检查更新」时联网）。**v0.5.0** 起，插件辅助组件（流式播放器、多屏游戏检测、`Stop` 钩子与 HTTP 播报）已全面重构为**纯 C++20 静态链接（`/MT`）单一可执行文件 `bin/hachimic-native.exe`**（仅依赖 6 个 Windows 系统 DLL，零第三方 DLL、本机无需安装 Python 3；TTS 推理仍由上游 HachiMic 的隔离便携环境管理）。
 
 ---
 
@@ -35,10 +35,11 @@ https://github.com/user-attachments/assets/479ee29c-e9e1-434c-a9d2-d00ae2bb87df
 
 ```text
 请帮我安装 Antigravity 插件 https://github.com/Nozomi03/agy-hachimic 。
-先阅读仓库里的 INSTALL_FOR_AGENT.md，帮我检查 Node.js 与 Python 3 环境，并让我选择：
+先阅读仓库里的 INSTALL_FOR_AGENT.md，帮我检查 Node.js（>= 18）环境（插件辅助组件已是纯 C++ 原生 exe，无需本机预装 Python 3），并让我选择：
 1) 帮我先安装上游 HachiMic（选此项后再问安装路径），
 2) 使用本机已安装的上游 HachiMic（选此项后再问程序目录和 VOICE_HOME〔存放模型等数据的路径〕两个路径），或
 3) 仅先安装插件本体。
+安装脚本会自动从 GitHub Releases 下载并通过 SHA-256 校验 bin/hachimic-native.exe。
 安装完成后运行 node tests/run-tests.mjs 自检（安装阶段不用下载模型，装完后我自己进设置面板下载）。
 若需应用可选的 8 文件增强补丁，请先说明作用和还原方式，等我确认后再执行；
 不要删除我的模型、私人音色或上传本地数据。
@@ -65,13 +66,14 @@ cd agy-hachimic
 
 ## 核心特性
 
-- **侧边栏图形化设置面板**：支持浅色/深色主题、一键 **打开工作室网页**、**检查更新**（弹窗显示更新日志与进度条，先停服再热更新并提示重启 Antigravity）。
+- **纯 C++20 静态链接原生组件（`bin/hachimic-native.exe`）**：零壳、`/MT` 静态 CRT、`/guard:cf /sdl`、完整版本资源，仅依赖 6 个 Windows 系统 DLL；由 GitHub Actions 自动构建并附 `SHA256SUMS.txt` 与构建来源证明（Artifact Attestation），`install.ps1` 与热更新自动拉取并强制校验 SHA-256。
+- **4 卡片内聚设置面板**：重构为「模型档位与加速控制」「语音播报与实时试听」「自动游戏模式」「启动方式与路径配置」4 张卡片；支持浅色/深色主题、一键 **打开工作室网页**、**检查更新**（更新后重启自动核验一次并收起提示横幅）。
 - **中英文一键切换（EN / 中文）**：点击面板顶栏语言按钮，即时切换界面语言，并同步更新 `rules/AGENTS.md` 与 `skills/hachimic-voice/SKILL.md`。
-- **低延迟流式 PCM 播放**：直连回环 HTTP/1.1 + HMAC-SHA256 双向校验 + `winmm.dll`（`waveOut`）边算边播，告别冷启动 CLI。
-- **三档模式 + 独立加速开关**：支持 `cuda-06`（`0.6B`）、`cuda-17`（`1.7B`）与 `cpu-06`（与 `cuda-06` 共用同一份 `tts06` 模型，零重复占用）；流式传输与省显存 CUDA Graph 独立开关。
+- **低延迟流式 PCM 播放**：原生 C++ 直连回环 HTTP/1.1 + Windows CNG HMAC-SHA256 双向校验 + `winmm.dll`（`waveOut`）边算边播，告别冷启动 CLI。
+- **三档模式 + 显存深度优化**：支持 `cuda-06`（`0.6B`）、`cuda-17`（`1.7B`）与 `cpu-06`（与 `cuda-06` 共用 `tts06` 模型）；提供**流式传输**、**省显存 CUDA Graph**、**PyTorch 分配器调优**（`PYTORCH_CUDA_ALLOC_CONF`）与可配置的**空闲自动释放显存**（`5 / 10 / 15 / 30` 分钟）。
 - **播报模式与开口时机**：支持「AI 口语摘要（默认瘦身）」与「省流模式（纯 `Stop` 钩子，0 动态 Token / 0 额外模型往返）」，以及「边出字边播（异步）」与「整段文字全部生成完再播」（省流模式下自动联动锁定）。
-- **自动游戏模式**：检测 D3D 全屏或可编辑进程白名单（带防抖），进入游戏自动切 `cpu-06` 释放显存，退出自动恢复。
-- **全局 `Stop` 钩子兜底与低盘损**：通过 `hooks.json` 兜底播报并支持 `ask_question` 分段界线；全程 `pythonw.exe` 无黑框；简报采用 `temporary: true` + 纯内存传递（零 WAV、零 `%TEMP%` 堆积）。
+- **多屏游戏模式 + 独立白名单弹窗**：支持 `PER_MONITOR_AWARE_V2` 混合 DPI、多屏 Z-order 全屏/无边框检测与**切后台 PID 粘滞保持**；点击「管理白名单」弹出独立弹窗，支持搜索、批量粘贴（自动补全 `.exe`）、单项移除与恢复默认。
+- **全局 `Stop` 钩子兜底与低盘损**：`hooks.json` 直接调用 `./bin/hachimic-native.exe stop-hook` 无黑框兜底播报；简报采用 `temporary: true` + 纯内存传递（零 WAV、零 `%TEMP%` 堆积）。
 
 ---
 
@@ -80,8 +82,9 @@ cd agy-hachimic
 | 项目 | 要求 / 说明 |
 | :--- | :--- |
 | 操作系统与宿主 | Windows 10 / 11 x64 + Google Antigravity |
-| Node.js | **≥ 18**（需在 `PATH` 中） |
-| Python 3 | 推荐 **3.10–3.12**（推理用上游便携环境；辅助脚本优先复用该环境，缺失时自动回退本机 Python 3 并跳过 Microsoft Store 占位符） |
+| Node.js | **≥ 18**（需在 `PATH` 中，供 MCP 服务端与自检脚本运行） |
+| 原生组件 | `bin/hachimic-native.exe`（纯 C++20 静态 `/MT`，安装脚本/热更新自动从 GitHub Releases 下载并校验 `SHA256SUMS.txt`） |
+| Python | **插件本体无需本机安装 Python**；TTS 推理仍使用上游 HachiMic 自动拉取的隔离便携 Python 环境 |
 | 显卡 | **NVIDIA 显卡（CUDA 12.8）**：支持 `cuda-06` / `cuda-17` 流式与双 CUDA Graph；**AMD 显卡 / 无独显**：请选择 `cpu-06` 纯 CPU 整段模式（AMD GPU 暂不支持显卡加速） |
 | CPU 绑核 | Intel 混合架构自动绑定能效核 4 线程与 `BelowNormal` 优先级；非混合架构自动跳过绑核 |
 

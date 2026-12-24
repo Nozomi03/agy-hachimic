@@ -1971,6 +1971,100 @@ function syncPluginLanguageFiles(lang, briefingMode = loadPluginConfig().briefin
   }
 }
 
+function sha256FileHex(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex").toLowerCase();
+}
+
+function removeRetiredLegacyScripts(destRoot, pushLog) {
+  const scriptsDir = path.join(destRoot, "scripts");
+  if (!fs.existsSync(scriptsDir)) return;
+  const legacy = [
+    "pcm-stream-player.py",
+    "game-watcher.py",
+    "hachimic-hook-speak.py",
+    "hachimic-stop-hook.mjs",
+    "python-resolver.mjs",
+  ];
+  for (const name of legacy) {
+    const p = path.join(scriptsDir, name);
+    if (fs.existsSync(p)) {
+      try {
+        fs.unlinkSync(p);
+        if (pushLog) pushLog(`[清理] 已移除旧版脚本 scripts/${name}`);
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+async function downloadNativeBinaryForUpdate(repoUrl, targetVersion, tempDir, pushLog) {
+  const cleanRepo = String(repoUrl || "").replace(/\/+$/, "").replace(/\.git$/i, "");
+  if (!cleanRepo) {
+    throw new Error("缺少仓库地址，无法下载 hachimic-native.exe。");
+  }
+  const vClean = String(targetVersion || "").trim().replace(/^v/i, "");
+  const candidates = [];
+  if (vClean) {
+    candidates.push(`${cleanRepo}/releases/download/v${vClean}`);
+  }
+  candidates.push(`${cleanRepo}/releases/latest/download`);
+
+  const binDir = path.join(PLUGIN_ROOT, "bin");
+  const destExe = path.join(binDir, "hachimic-native.exe");
+  let lastErr = "";
+
+  for (const base of candidates) {
+    try {
+      const sumsTmp = path.join(tempDir, "SHA256SUMS.txt");
+      const exeTmp = path.join(tempDir, "hachimic-native.exe");
+      pushLog(`[原生组件] 正在读取校验文件 ${base}/SHA256SUMS.txt…`);
+      await downloadFileWithProgress(`${base}/SHA256SUMS.txt`, sumsTmp, null, { timeoutMs: 25000 });
+      const sumsText = fs.readFileSync(sumsTmp, "utf8");
+      let expected = "";
+      for (const line of sumsText.split(/\r?\n/)) {
+        const m = line.match(/^\s*([0-9a-fA-F]{64})\s+\*?hachimic-native\.exe\s*$/);
+        if (m) {
+          expected = m[1].toLowerCase();
+          break;
+        }
+      }
+      if (!expected) {
+        throw new Error("SHA256SUMS.txt 中未找到 hachimic-native.exe 校验值");
+      }
+      if (fs.existsSync(destExe) && sha256FileHex(destExe) === expected) {
+        pushLog("[原生组件] bin/hachimic-native.exe 校验一致，无需重复下载。");
+        return;
+      }
+      pushLog(`[原生组件] 正在下载 ${base}/hachimic-native.exe…`);
+      await downloadFileWithProgress(`${base}/hachimic-native.exe`, exeTmp, null, { timeoutMs: 60000 });
+      const actual = sha256FileHex(exeTmp);
+      if (actual !== expected) {
+        throw new Error(`SHA-256 校验不匹配（期望 ${expected}，实际 ${actual}）`);
+      }
+      fs.mkdirSync(binDir, { recursive: true });
+      try {
+        fs.copyFileSync(exeTmp, destExe);
+      } catch {
+        const oldExe = path.join(binDir, "hachimic-native.exe.old");
+        try {
+          if (fs.existsSync(oldExe)) fs.unlinkSync(oldExe);
+        } catch {
+          // ignore
+        }
+        fs.renameSync(destExe, oldExe);
+        fs.copyFileSync(exeTmp, destExe);
+      }
+      pushLog(`[原生组件] 已下载并通过 SHA-256 校验：${actual.slice(0, 12)}…`);
+      return;
+    } catch (err) {
+      lastErr = err?.message || String(err);
+      pushLog(`[原生组件] 尝试 ${base} 失败：${lastErr}`);
+    }
+  }
+  throw new Error(`无法从 GitHub Releases 下载并校验 hachimic-native.exe：${lastErr}`);
+}
+
 class PluginUpdateManager {
   constructor() {
     const info = readLocalPluginInfo();
@@ -2326,6 +2420,12 @@ class PluginUpdateManager {
         }
       }
 
+      const targetVersion = String(newPluginManifest.version || this.state.remoteVersion || localInfo.version).trim();
+      removeRetiredLegacyScripts(PLUGIN_ROOT, (l) => this._pushLog(l));
+      this.state.progress = 92;
+      this.state.stageLabel = "正在下载并校验原生组件 hachimic-native.exe…";
+      await downloadNativeBinaryForUpdate(localInfo.repoUrl, targetVersion, tempDir, (l) => this._pushLog(l));
+
       // Stage 5: Verify syntax & manifests
       this.state.status = "verifying";
       this.state.progress = 95;
@@ -2345,7 +2445,6 @@ class PluginUpdateManager {
         throw new Error(`新版本脚本语法校验失败：${(syntaxChk.stderr || "").trim()}`);
       }
 
-      const targetVersion = String(newPluginManifest.version || this.state.remoteVersion || localInfo.version).trim();
       writeJsonAtomic(UPDATE_META_FILE, {
         installedVersion: targetVersion,
         installedSha: this.state.remoteSha || "",

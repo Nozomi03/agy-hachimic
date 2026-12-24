@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+- **Pure C++20 Native Helper (`bin/hachimic-native.exe`)**:
+  - Replaced all 5 legacy Python/JS helper scripts (`pcm-stream-player.py`, `game-watcher.py`, `hachimic-hook-speak.py`, `hachimic-stop-hook.mjs`, `python-resolver.mjs`) with a single statically linked MSVC `/MT` C++20 executable (no dual-mode fallback; only 6 Windows OS DLLs, zero external runtime DLLs, zero local Python required for the plugin).
+  - Hardened for antivirus hygiene: no packers/UPX, `/guard:cf /sdl /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA`, complete `VS_VERSION_INFO` `.rc`, minimal read-only Win32 APIs, and pinned vendored `nlohmann/json` v3.11.3 (attributed in `NOTICE`).
+  - Added reproducible GitHub Actions CI (`.github/workflows/ci.yml`) and Release workflow (`.github/workflows/release-native.yml`) publishing `hachimic-native.exe`, `SHA256SUMS.txt`, and `actions/attest-build-provenance@v2` attestations.
+  - Updated `install.ps1` and `PluginUpdateManager` to automatically fetch `hachimic-native.exe` from GitHub Releases with strict SHA-256 verification and clean up retired legacy scripts.
+- **Multi-Monitor Game Mode & Whitelist Manager Modal**:
+  - Enabled `PER_MONITOR_AWARE_V2` DPI awareness, single-pass `CreateToolhelp32Snapshot`, overlay-skipping Z-order `EnumWindows` multi-monitor borderless fullscreen detection, and sticky-PID background persistence (`fullscreen_sticky:<exe>`).
+  - Fixed `GameModeController` silent error swallowing and added 30s failure backoff (`probeNow` clears errors).
+  - Replaced `<textarea>` with a compact summary bar + chips and a dedicated searchable Whitelist Manager `<dialog>` (auto `.exe`, batch paste, deduplication, remove, reset defaults via `defaultGameProcessList`, and immediate save & sync).
+- **Reorganized 4-Card Settings UI & Post-Restart Update Verification**:
+  - Regrouped settings into 4 cohesive cards (**Model Profiles & Acceleration**, **Voice Briefing & Live Test**, **Automatic Game Mode**, and **Startup & Paths**).
+  - Fixed stuck green restart banner (`[hidden] { display: none !important; }`) and added one-shot `pendingRestartVerification` clearance on restart.
+- **VRAM Optimizations**:
+  - Injected `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128,garbage_collection_threshold:0.6` when launching HachiMic.
+  - Added configurable **Idle VRAM Auto-Release** (`idleUnloadMinutes`: Off / 5 / 10 / 15 / 30 min) under **Streaming & VRAM Acceleration** with automatic seamless wake-up on next speech.
+
 ## 0.4.1
 
 - **Token-Saving Slim Rules & Payloads (Option A)**:

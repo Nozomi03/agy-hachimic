@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11-0078D6.svg)](#environment--hardware-support)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933.svg)](#environment--hardware-support)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg)](#environment--hardware-support)
+[![Native](https://img.shields.io/badge/Native-C%2B%2B20_%2FMT-659AD2.svg)](#environment--hardware-support)
 
 [简体中文](./README.md) | **English**
 
@@ -11,7 +11,7 @@ A local, low-latency voice briefing plugin for **Google Antigravity**, powered b
 
 > **Haven't installed upstream HachiMic yet?** No manual setup needed—when you hand this plugin to your AI agent (Antigravity) to install, **it will first ask whether you want it to install upstream HachiMic for you** and walk you through setting up the directories.
 
-Daily synthesis and the settings UI talk strictly to `127.0.0.1` loopback (zero CDN, zero telemetry; outbound requests happen only when you click **Download Model** or **Check Updates**). Inference strictly uses upstream HachiMic's isolated portable Python runtime; helper scripts reuse that runtime first and fall back to your local Python 3 if missing.
+Daily synthesis and the settings UI talk strictly to `127.0.0.1` loopback (zero CDN, zero telemetry; outbound requests happen only when fetching `hachimic-native.exe` during install/hot-update, or when clicking **Download Model** / **Check Updates**). Starting in **v0.5.0**, all plugin helpers (streaming audio player, multi-monitor game watcher, `Stop` hook, and loopback HTTP speaker) are unified into a **pure C++20 statically linked (`/MT`) executable `bin/hachimic-native.exe`** (only 6 Windows OS DLLs, zero third-party DLLs, zero local Python required for the plugin itself—upstream HachiMic manages its own isolated portable Python runtime).
 
 ---
 
@@ -35,10 +35,11 @@ Send this prompt to your Antigravity Agent:
 
 ```text
 Please install the Antigravity plugin https://github.com/Nozomi03/agy-hachimic .
-Read INSTALL_FOR_AGENT.md in the repo first, check my Node.js and Python 3 environment, and ask me to choose:
+Read INSTALL_FOR_AGENT.md in the repo first, check my Node.js (>= 18) environment (plugin helpers are now a pure C++ native exe, so no local Python 3 is required), and ask me to choose:
 1) Install upstream HachiMic for me first (then ask where to install it),
 2) Use an existing local HachiMic installation (then ask for both the program folder and VOICE_HOME — the directory storing models and data), or
 3) Install the plugin body only for now.
+The installer automatically downloads and SHA-256 verifies bin/hachimic-native.exe from GitHub Releases.
 Then run node tests/run-tests.mjs to verify (skip downloading models during install—I will download them inside the settings panel).
 If you recommend applying the optional 8-file HachiMic backend patch, explain its benefits and revert command and wait for my confirmation first.
 Do not delete my models, custom voices, or upload any local data.
@@ -65,13 +66,14 @@ cd agy-hachimic
 
 ## Key Features
 
-- **Sidebar GUI Settings Panel**: Adaptive light/dark theme, **Open Web Studio** button, and **Check Updates** modal with changelog preview, progress bar, stop-before-update safety, and restart reminder.
+- **Pure C++20 Static `/MT` Native Helper (`bin/hachimic-native.exe`)**: No packers, `/MT` static CRT, `/guard:cf /sdl`, full `VS_VERSION_INFO`, linking only 6 Windows OS DLLs. Built by GitHub Actions with `SHA256SUMS.txt` and Artifact Attestation provenance; `install.ps1` and hot-update automatically download and verify SHA-256.
+- **Reorganized 4-Card Settings Panel**: Grouped cleanly into **Model Profiles & Acceleration**, **Voice Briefing & Live Test**, **Automatic Game Mode**, and **Startup & Paths**. Adaptive light/dark theme, **Open Web Studio**, and **Check Updates** with one-shot post-restart verification (no lingering restart banner).
 - **One-Click Language Switch (`EN` / `中文`)**: Toggle the panel between Simplified Chinese and English—automatically syncs `rules/AGENTS.md` and `skills/hachimic-voice/SKILL.md`.
-- **Low-Latency Streaming PCM**: Direct loopback HTTP/1.1 + HMAC-SHA256 verification + persistent `winmm.dll` (`waveOut`) streaming playback with no cold CLI spawns.
-- **Three Profiles + Decoupled Switches**: Switch between `cuda-06` (`0.6B`), `cuda-17` (`1.7B`), and `cpu-06` (shares `tts06` weights with `cuda-06` for zero extra disk usage). Toggle Streaming and Low-VRAM CUDA Graph independently.
+- **Low-Latency Streaming PCM**: Native C++ loopback HTTP/1.1 + Windows CNG HMAC-SHA256 verification + persistent `winmm.dll` (`waveOut`) streaming playback with no cold CLI spawns.
+- **Three Profiles + VRAM Optimizations**: Switch between `cuda-06` (`0.6B`), `cuda-17` (`1.7B`), and `cpu-06` (shares `tts06` weights with `cuda-06`). Includes independent Streaming, Low-VRAM CUDA Graph, **PyTorch allocator tuning** (`PYTORCH_CUDA_ALLOC_CONF`), and configurable **Idle VRAM Auto-Release** (`5 / 10 / 15 / 30` min).
 - **Briefing Mode & Speech Timing**: Choose between "AI Spoken Summary" (default slim mode) and "Eco Mode" (Stop-hook only, 0 dynamic tokens / 0 extra model turns), plus "Speak While Generating (Async)" vs. "After Full Reply Finishes" (auto-locked in Eco Mode).
-- **Automatic Game Mode**: Monitors D3D fullscreen and an editable process whitelist (with debounce) to switch to zero-VRAM `cpu-06` during games and restore your GPU profile afterward.
-- **Global `Stop` Hook & Low Disk Wear**: `hooks.json` fallback with `ask_question` segment boundaries, zero-console `pythonw.exe`, `temporary: true` (zero WAV retention), and in-memory base64 handoff (zero `%TEMP%` files).
+- **Multi-Monitor Game Mode & Whitelist Modal**: `PER_MONITOR_AWARE_V2` mixed-DPI awareness, Z-order multi-monitor borderless fullscreen detection, and **sticky-PID background persistence**. Manage processes in a dedicated modal with search, batch paste (auto `.exe`), remove, and reset defaults.
+- **Global `Stop` Hook & Low Disk Wear**: `hooks.json` invokes `./bin/hachimic-native.exe stop-hook` directly with zero console flicker, `temporary: true` (zero WAV retention), and in-memory base64 handoff (zero `%TEMP%` files).
 
 ---
 
@@ -80,8 +82,9 @@ cd agy-hachimic
 | Item | Requirement / Notes |
 | :--- | :--- |
 | OS & Host | Windows 10 / 11 x64 + Google Antigravity |
-| Node.js | **≥ 18** on `PATH` |
-| Python 3 | **3.10–3.12** recommended (inference uses upstream's portable runtime; helper scripts reuse it first and fall back to local Python 3 while skipping Microsoft Store stubs) |
+| Node.js | **≥ 18** on `PATH` (for MCP server and self-test suite) |
+| Native Helper | `bin/hachimic-native.exe` (pure C++20 static `/MT`; auto-downloaded & SHA-256 verified from GitHub Releases by `install.ps1` and hot-update) |
+| Python | **Not required locally for the plugin itself**; TTS inference uses upstream HachiMic's isolated portable Python runtime |
 | GPU | **NVIDIA GPU (CUDA 12.8)**: supports `cuda-06` / `cuda-17` streaming & dual CUDA Graphs. **AMD GPU / CPU-only**: use `cpu-06` whole-segment CPU mode (AMD GPU acceleration is not supported yet). |
 | CPU Affinity | Intel hybrid CPUs automatically bind `cpu-06` to E-cores (4 threads, `BelowNormal`); non-hybrid CPUs skip affinity cleanly. |
 

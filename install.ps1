@@ -90,6 +90,116 @@ function Copy-CleanPluginTree {
     }
 }
 
+function Remove-RetiredLegacyScripts {
+    param(
+        [Parameter(Mandatory = $true)][string]$DestDir
+    )
+    $scriptsDir = Join-Path $DestDir "scripts"
+    if (-not (Test-Path -LiteralPath $scriptsDir -PathType Container)) {
+        return
+    }
+    $legacy = @(
+        "pcm-stream-player.py",
+        "game-watcher.py",
+        "hachimic-hook-speak.py",
+        "hachimic-stop-hook.mjs",
+        "python-resolver.mjs"
+    )
+    foreach ($name in $legacy) {
+        $p = Join-Path $scriptsDir $name
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+            Write-Host "[INFO] Removed retired legacy script: scripts\$name"
+        }
+    }
+}
+
+function Install-NativeBinaryFromRelease {
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoUrl,
+        [Parameter(Mandatory = $true)][string]$TargetDir,
+        [string]$Version = ""
+    )
+
+    $binDir = Join-Path $TargetDir "bin"
+    $destExe = Join-Path $binDir "hachimic-native.exe"
+    if (Test-Path -LiteralPath $destExe -PathType Leaf) {
+        Write-Host "[OK] Native binary already present: $destExe"
+        return
+    }
+
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $cleanUrl = $RepoUrl.TrimEnd('/')
+    if ($cleanUrl.EndsWith(".git")) {
+        $cleanUrl = $cleanUrl.Substring(0, $cleanUrl.Length - 4)
+    }
+
+    $candidates = @()
+    if ($Version -and $Version.Trim()) {
+        $vClean = $Version.Trim().TrimStart('v')
+        $candidates += "$cleanUrl/releases/download/v$vClean"
+    }
+    $candidates += "$cleanUrl/releases/latest/download"
+
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $dlTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("agy-hachimic-native-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $dlTmp | Out-Null
+    try {
+        $lastErr = ""
+        foreach ($base in $candidates) {
+            try {
+                $sumsUrl = "$base/SHA256SUMS.txt"
+                $exeUrl = "$base/hachimic-native.exe"
+                $sumsTmp = Join-Path $dlTmp "SHA256SUMS.txt"
+                $exeTmp = Join-Path $dlTmp "hachimic-native.exe"
+                Write-Host "[INFO] Fetching native binary checksum from $sumsUrl..."
+                Invoke-WebRequest -Uri $sumsUrl -OutFile $sumsTmp -UseBasicParsing
+                $sumsText = Get-Content -LiteralPath $sumsTmp -Raw -Encoding UTF8
+                $expected = ""
+                foreach ($line in ($sumsText -split '\r?\n')) {
+                    if ($line -match '^\s*([0-9a-fA-F]{64})\s+\*?hachimic-native\.exe\s*$') {
+                        $expected = $Matches[1].ToLowerInvariant()
+                        break
+                    }
+                }
+                if (-not $expected) {
+                    throw "SHA256SUMS.txt does not contain a valid SHA-256 entry for hachimic-native.exe."
+                }
+                Write-Host "[INFO] Downloading hachimic-native.exe from $exeUrl..."
+                Invoke-WebRequest -Uri $exeUrl -OutFile $exeTmp -UseBasicParsing
+                $actual = (Get-FileHash -LiteralPath $exeTmp -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($actual -ne $expected) {
+                    throw "SHA-256 mismatch for hachimic-native.exe (expected $expected, got $actual)."
+                }
+                if (Test-Path -LiteralPath $destExe -PathType Leaf) {
+                    try {
+                        Copy-Item -LiteralPath $exeTmp -Destination $destExe -Force -ErrorAction Stop
+                    } catch {
+                        $oldExe = Join-Path $binDir "hachimic-native.exe.old"
+                        if (Test-Path -LiteralPath $oldExe) {
+                            Remove-Item -LiteralPath $oldExe -Force -ErrorAction SilentlyContinue
+                        }
+                        Rename-Item -LiteralPath $destExe -NewName "hachimic-native.exe.old" -Force
+                        Copy-Item -LiteralPath $exeTmp -Destination $destExe -Force
+                    }
+                } else {
+                    Copy-Item -LiteralPath $exeTmp -Destination $destExe -Force
+                }
+                Write-Host "[OK] Downloaded and verified hachimic-native.exe (SHA-256: $actual)"
+                return
+            } catch {
+                $lastErr = $_.Exception.Message
+                Write-Warning "Release fetch failed from '$base': $lastErr"
+            }
+        }
+        throw "Could not download verified hachimic-native.exe from GitHub Releases ($lastErr). Check network access or build locally with: cmake -S native -B native/build -A x64 && cmake --build native/build --config Release"
+    } finally {
+        if (Test-Path -LiteralPath $dlTmp) {
+            Remove-Item -LiteralPath $dlTmp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Test-PathSameOrInside {
     param(
         [Parameter(Mandatory = $true)][string]$Candidate,
@@ -244,6 +354,17 @@ try {
         Write-Host "[INFO] Existing plugin configuration (.data) will be preserved."
     }
     Copy-CleanPluginTree -SourceDir $sourceDir -DestDir $TargetDir
+    Remove-RetiredLegacyScripts -DestDir $TargetDir
+    $pluginVersion = ""
+    $manifestPath = Join-Path $TargetDir "plugin.json"
+    if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+        try {
+            $pluginVersion = [string]((Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json).version)
+        } catch {
+            $pluginVersion = ""
+        }
+    }
+    Install-NativeBinaryFromRelease -RepoUrl $RepoUrl -TargetDir $TargetDir -Version $pluginVersion
     Write-Host "[OK] Installed agy-hachimic to: $TargetDir"
 
     if ($ApplyPatch) {

@@ -96,6 +96,10 @@
       box-sizing: border-box;
     }
 
+    [hidden] {
+      display: none !important;
+    }
+
     html,
     body {
       margin: 0;
@@ -733,6 +737,136 @@
       background: var(--ok-bg);
     }
 
+    /* Whitelist summary bar & modal */
+    .whitelist-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+
+    .whitelist-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .whitelist-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .wl-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .wl-chip.is-more {
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+    }
+
+    dialog.whitelist-dialog {
+      width: min(540px, calc(100vw - 24px));
+    }
+
+    .wl-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .wl-toolbar input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .wl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+    }
+
+    .wl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px 5px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid transparent;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .wl-item:hover {
+      border-color: var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .wl-item-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wl-remove {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .wl-remove:hover {
+      color: var(--err);
+      background: var(--err-bg);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .wl-empty {
+      padding: 18px 10px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
     /* Native modal dialog for update check & hot-update */
     dialog.update-dialog {
       width: min(520px, calc(100vw - 24px));
@@ -981,7 +1115,7 @@
         <div>
           <div class="brand-title" style="display:flex;align-items:center;gap:6px;">
             <span data-i18n="brandTitle">HachiMic 语音设置</span>
-            <span class="badge" id="pluginVersionBadge">v0.4.1</span>
+            <span class="badge" id="pluginVersionBadge">v0.5.0</span>
           </div>
           <div class="brand-sub" data-i18n="brandSub">直连 HTTP 流式 PCM 播放 · 双模型热切换</div>
         </div>
@@ -1084,49 +1218,59 @@
           <button class="btn btn-sm btn-danger" id="stopSvcBtn" type="button" data-i18n="stopSvc">停止服务</button>
         </div>
       </div>
-    </section>
 
-    <!-- Automatic Game Mode -->
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title" data-i18n="gameTitle">自动游戏模式（零显存避让）</h2>
-          <p class="card-desc" data-i18n-html="gameDesc">检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位</p>
-        </div>
-        <div class="top-actions">
-          <span class="pill" id="gameStatusPill">
-            <span class="pill-dot"></span>
-            <span id="gameStatusText">未检测到游戏</span>
-          </span>
-          <label class="switch-wrap">
-            <input type="checkbox" id="autoGameModeToggle" checked />
+      <div class="telemetry-bar" style="align-items: flex-start; flex-direction: column; gap: 10px; padding: 11px 12px;">
+        <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.02em;" data-i18n="accelTitle">传输与显存加速（0.6B / 1.7B 通用）</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+          <div>
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="streamTitle">流式传输边算边播</div>
+            <div class="hint" data-i18n="streamHint">开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。</div>
+          </div>
+          <label class="switch-wrap" style="flex-shrink: 0;">
+            <input type="checkbox" id="streamingPlaybackToggle" checked />
             <span class="switch-track"></span>
-            <span id="autoGameModeLabel">自动开启</span>
+            <span id="streamingPlaybackLabel">开启</span>
           </label>
-          <button class="btn btn-sm" id="probeGameBtn" type="button" data-i18n="probeGame">立即检测</button>
         </div>
-      </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="gameDetectFullscreen" checked />
-        <span data-i18n="gameFullscreen">自动检测全屏独占游戏（DirectX 全屏）</span>
-      </label>
+        <div style="width: 100%; height: 1px; background: var(--border);"></div>
 
-      <div class="field">
-        <label for="gameProcessList" data-i18n="gameWhitelistLabel">游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）</label>
-        <textarea id="gameProcessList" placeholder="Cyberpunk2077.exe&#10;EldenRing.exe&#10;YuanShen.exe"></textarea>
-        <div class="hint" data-i18n="gameWhitelistHint">
-          防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
+          <div>
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="lowVramTitle">省显存版 CUDA Graph 捕获</div>
+            <div class="hint" data-i18n="lowVramHint">推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。</div>
+          </div>
+          <label class="switch-wrap" style="flex-shrink: 0;">
+            <input type="checkbox" id="lowVramGraphToggle" checked />
+            <span class="switch-track"></span>
+            <span id="lowVramGraphLabel">省显存</span>
+          </label>
+        </div>
+
+        <div style="width: 100%; height: 1px; background: var(--border);"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <div style="font-size: 13px; font-weight: 600;" data-i18n="idleUnloadLabel">空闲自动释放显存</div>
+            <div class="hint" data-i18n="idleUnloadHint">连续无播报达到设定时长后自动停止 GPU 服务释放全部显存；下次播报时自动无感拉起（仅 GPU 档位生效）。</div>
+          </div>
+          <select id="idleUnloadSelect" style="width: auto; min-width: 230px; flex-shrink: 0;">
+            <option value="0" data-i18n="idleOptOff">关闭（常驻显存）</option>
+            <option value="5" data-i18n="idleOpt5">5 分钟后释放</option>
+            <option value="10" data-i18n="idleOpt10">10 分钟后释放</option>
+            <option value="15" data-i18n="idleOpt15">15 分钟后释放</option>
+            <option value="30" data-i18n="idleOpt30">30 分钟后释放</option>
+          </select>
         </div>
       </div>
     </section>
 
-    <!-- Briefing mode & speech timing -->
+    <!-- Voice Briefing Strategy, Default Voice & Live Benchmark -->
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="card-title" data-i18n="briefingTitle">播报模式与开口时机</h2>
-          <p class="card-desc" data-i18n="briefingDesc">在「AI 口语摘要（默认瘦身）」与「省流模式（纯 Stop 钩子）」之间切换，并选择何时开始说话</p>
+          <h2 class="card-title" data-i18n="briefingTitle">语音播报与实时试听</h2>
+          <p class="card-desc" data-i18n="briefingDesc">集中配置播报模式、开口时机、默认音色，并直接试听测速</p>
         </div>
         <span class="badge is-accent" id="briefingModeBadge">AI 摘要</span>
       </div>
@@ -1155,43 +1299,85 @@
             <option value="after_text" data-i18n="timingAfterText">整段文字生成完再播</option>
           </select>
         </div>
-      </div>
-    </section>
-
-    <!-- Independent streaming & VRAM acceleration switches -->
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title" data-i18n="accelTitle">传输与显存加速（0.6B / 1.7B 通用）</h2>
-          <p class="card-desc" data-i18n="accelDesc">与模型档位完全解耦，可按需独立开关</p>
-        </div>
-      </div>
-
-      <div class="telemetry-bar" style="align-items: flex-start; flex-direction: column; gap: 10px; padding: 11px 12px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
-          <div>
-            <div style="font-size: 13px; font-weight: 600;" data-i18n="streamTitle">流式传输边算边播</div>
-            <div class="hint" data-i18n="streamHint">开启后实时接收滑窗解码 PCM 块，秒级开口；关闭则等整段完整波形生成后再播放（即时生效，无需重启）。</div>
-          </div>
-          <label class="switch-wrap" style="flex-shrink: 0;">
-            <input type="checkbox" id="streamingPlaybackToggle" checked />
-            <span class="switch-track"></span>
-            <span id="streamingPlaybackLabel">开启</span>
-          </label>
-        </div>
 
         <div style="width: 100%; height: 1px; background: var(--border);"></div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;">
-          <div>
-            <div style="font-size: 13px; font-weight: 600;" data-i18n="lowVramTitle">省显存版 CUDA Graph 捕获</div>
-            <div class="hint" data-i18n="lowVramHint">推荐 8GB 显存开启。跳过按长度分配的 Attention 显存池，保留 29 层投影/MLP 图与残差预测图，降低显存峰值（切换时若服务运行中将自动重启生效）。</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <label for="defaultVoice" style="font-size: 13px; font-weight: 600; color: var(--text-primary);" data-i18n="defaultVoiceLabel">默认音色 ID</label>
           </div>
-          <label class="switch-wrap" style="flex-shrink: 0;">
-            <input type="checkbox" id="lowVramGraphToggle" checked />
+          <select id="defaultVoice" style="width: auto; min-width: 230px; flex-shrink: 0;">
+            <option value="kimi">kimi（预设音色1-哈基米）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="gap: 8px;">
+        <div style="font-size: 12.5px; font-weight: 600; color: var(--text-secondary);" data-i18n="benchTitle">实时流式试听测速</div>
+        <div class="input-group">
+          <input type="text" id="testText" value="你好，极速流式语音已经准备就绪啦。" placeholder="输入一句简短中文进行试听测速" />
+          <button class="btn btn-primary" id="testSpeakBtn" type="button" data-i18n="testSpeakBtn">试听并测速</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="mDelivery">交付方式</div>
+            <div class="metric-value" id="mDelivery">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="mFirstPcm">首包延迟</div>
+            <div class="metric-value" id="mFirstPcm">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="mTotal">总耗时</div>
+            <div class="metric-value" id="mTotal">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label" data-i18n="mDuration">音频时长</div>
+            <div class="metric-value" id="mDuration">-</div>
+          </div>
+        </div>
+        <div class="status-text" id="testStatus"></div>
+      </div>
+    </section>
+
+    <!-- Automatic Game Mode -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" data-i18n="gameTitle">自动游戏模式（零显存避让）</h2>
+          <p class="card-desc" data-i18n-html="gameDesc">检测到游戏运行时自动切到 <code>cpu-06</code>（绑定能效核 4 线程 + 低优先级整段合成），退出后自动切回原 GPU 档位</p>
+        </div>
+        <div class="top-actions">
+          <span class="pill" id="gameStatusPill">
+            <span class="pill-dot"></span>
+            <span id="gameStatusText">未检测到游戏</span>
+          </span>
+          <label class="switch-wrap">
+            <input type="checkbox" id="autoGameModeToggle" checked />
             <span class="switch-track"></span>
-            <span id="lowVramGraphLabel">省显存</span>
+            <span id="autoGameModeLabel">自动开启</span>
           </label>
+          <button class="btn btn-sm" id="probeGameBtn" type="button" data-i18n="probeGame">立即检测</button>
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="gameDetectFullscreen" checked />
+        <span data-i18n="gameFullscreen">自动检测全屏 / 无边框游戏（支持多屏与切后台保持）</span>
+      </label>
+
+      <div class="field">
+        <div class="whitelist-summary-bar">
+          <div class="whitelist-summary-left">
+            <span data-i18n="gameWhitelistTitle" style="font-size:12.5px;font-weight:550;color:var(--text-primary);">游戏进程白名单</span>
+            <span class="badge" id="whitelistCountBadge">0</span>
+            <div class="whitelist-chips" id="whitelistPreviewChips"></div>
+          </div>
+          <button class="btn btn-sm" id="openWhitelistBtn" type="button" data-i18n="manageWhitelist">管理白名单</button>
+        </div>
+        <div class="hint" data-i18n="gameWhitelistHint">
+          防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。全屏触发的游戏切后台后仍会保持直到进程退出。
         </div>
       </div>
     </section>
@@ -1221,6 +1407,11 @@
         </div>
       </div>
 
+      <label class="check-row">
+        <input type="checkbox" id="warmupOnStart" checked />
+        <span data-i18n="warmupOnStart">启动服务后立即预热模型到显存</span>
+      </label>
+
       <div class="field">
         <div class="label-row">
           <label for="autoStartPath" data-i18n="installPathLabel">HachiMic 安装路径（用于自启、手动启动、下载模型与切换）</label>
@@ -1248,62 +1439,12 @@
         </div>
       </div>
 
-      <div class="field-row">
-        <div class="field">
-          <label for="defaultVoice" data-i18n="defaultVoiceLabel">默认音色 ID</label>
-          <select id="defaultVoice">
-            <option value="kimi">kimi（预设音色1-哈基米）</option>
-          </select>
-        </div>
-        <div class="field" style="justify-content: flex-end; padding-bottom: 6px;">
-          <label class="check-row">
-            <input type="checkbox" id="warmupOnStart" checked />
-            <span data-i18n="warmupOnStart">启动服务后立即预热模型到显存</span>
-          </label>
-        </div>
-      </div>
-
       <div class="auto-note" id="autoStartNote" hidden></div>
 
       <div class="footer-bar">
         <span class="status-text" id="saveStatus">就绪</span>
         <button class="btn btn-primary" id="saveBtn" type="button" data-i18n="saveBtn">保存配置</button>
       </div>
-    </section>
-
-    <!-- Live benchmark -->
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <h2 class="card-title" data-i18n="benchTitle">实时流式试听测速</h2>
-          <p class="card-desc" data-i18n="benchDesc">直接通过 HTTP + 流式 PCM 播放一句短文，对比不同档位的首包开口延迟</p>
-        </div>
-      </div>
-
-      <div class="input-group">
-        <input type="text" id="testText" value="你好，极速流式语音已经准备就绪啦。" placeholder="输入一句简短中文进行试听测速" />
-        <button class="btn btn-primary" id="testSpeakBtn" type="button" data-i18n="testSpeakBtn">试听并测速</button>
-      </div>
-
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label" data-i18n="mDelivery">交付方式</div>
-          <div class="metric-value" id="mDelivery">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label" data-i18n="mFirstPcm">首包延迟</div>
-          <div class="metric-value" id="mFirstPcm">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label" data-i18n="mTotal">总耗时</div>
-          <div class="metric-value" id="mTotal">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label" data-i18n="mDuration">音频时长</div>
-          <div class="metric-value" id="mDuration">-</div>
-        </div>
-      </div>
-      <div class="status-text" id="testStatus"></div>
     </section>
   </div>
 
@@ -1377,6 +1518,39 @@
     </div>
   </dialog>
 
+  <!-- Game Process Whitelist Manager Modal -->
+  <dialog class="update-dialog whitelist-dialog" id="whitelistDialog" aria-labelledby="whitelistDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <div class="dialog-title-wrap">
+          <h3 class="dialog-title" id="whitelistDialogTitle" data-i18n="wlModalTitle">游戏进程白名单管理</h3>
+          <span class="badge" id="wlModalCountBadge">0</span>
+        </div>
+        <button class="dialog-close" id="wlCloseBtn" type="button" aria-label="Close">×</button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="wl-toolbar">
+          <input type="text" id="wlSearchInput" placeholder="搜索进程名…" />
+        </div>
+        <div class="wl-toolbar">
+          <input type="text" id="wlAddInput" class="mono" placeholder="输入进程名（如 Endfield 或 Endfield.exe，支持逗号分隔）" />
+          <button class="btn btn-sm btn-primary" id="wlAddBtn" type="button" data-i18n="wlAddBtn">+ 添加</button>
+        </div>
+        <div class="wl-list" id="wlList" role="list"></div>
+        <div class="hint" data-i18n="wlModalHint">提示：不填 .exe 会自动补全；支持一次粘贴多个（逗号、分号或换行分隔），点击「保存并应用」立即生效。</div>
+      </div>
+
+      <div class="dialog-foot">
+        <button class="btn btn-sm" id="wlResetBtn" type="button" data-i18n="wlResetBtn">恢复默认</button>
+        <div class="btn-row">
+          <button class="btn btn-sm" id="wlCancelBtn" type="button" data-i18n="wlCancelBtn">取消</button>
+          <button class="btn btn-sm btn-primary" id="wlSaveBtn" type="button" data-i18n="wlSaveBtn">保存并应用</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     const isEmbedded = window.parent && window.parent !== window;
     let nextId = 1;
@@ -1388,6 +1562,9 @@
     let updatePollTimer = null;
     let currentLang = "zh-CN";
     let lastAiTiming = "async";
+    let currentGameProcessList = [];
+    let defaultGameProcessList = [];
+    let wlDraftList = [];
 
     const I18N = {
       "zh-CN": {
@@ -1455,9 +1632,25 @@
         gameAutoOn: "自动开启",
         gameAutoOff: "已关闭",
         probeGame: "立即检测",
-        gameFullscreen: "自动检测全屏独占游戏（DirectX 全屏）",
+        gameFullscreen: "自动检测全屏 / 无边框游戏（支持多屏与切后台保持）",
+        gameWhitelistTitle: "游戏进程白名单",
+        manageWhitelist: "管理白名单",
+        wlCountFmt: "{count} 个进程",
+        wlModalTitle: "游戏进程白名单管理",
+        wlSearchPlaceholder: "搜索进程名…",
+        wlAddPlaceholder: "输入进程名（如 Endfield 或 Endfield.exe，支持逗号分隔）",
+        wlAddBtn: "+ 添加",
+        wlModalHint: "提示：不填 .exe 会自动补全；支持一次粘贴多个（逗号、分号或换行分隔），点击「保存并应用」立即生效。",
+        wlResetBtn: "恢复默认",
+        wlCancelBtn: "取消",
+        wlSaveBtn: "保存并应用",
+        wlEmptyAll: "白名单为空，请在上方输入进程名添加，或点击「恢复默认」。",
+        wlEmptySearch: "没有匹配「{q}」的进程。",
+        wlEmptyChips: "未配置",
+        wlRemoveTitle: "移除 {name}",
+        wlSaving: "正在保存并应用游戏白名单…",
         gameWhitelistLabel: "游戏进程白名单（每行或逗号分隔，覆盖无边框窗口化游戏）",
-        gameWhitelistHint: "防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。修改列表后点击下方「保存配置」生效。",
+        gameWhitelistHint: "防抖策略：连续 2 次检测到游戏进入切换（约 10 秒），连续 3 次未检测到退出后恢复原 GPU 档位（约 15 秒，防切屏误触发）。全屏触发的游戏切后台后仍会保持直到进程退出。",
         accelTitle: "传输与显存加速（0.6B / 1.7B 通用）",
         accelDesc: "与模型档位完全解耦，可按需独立开关",
         streamTitle: "流式传输边算边播",
@@ -1582,8 +1775,17 @@
         autoDisableMsg: "正在切换为手动启动模式…",
         savingForStart: "正在保存路径并准备启动…",
         savingPaths: "正在保存路径配置…",
-        briefingTitle: "播报模式与开口时机",
-        briefingDesc: "在「AI 口语摘要（默认瘦身）」与「省流模式（纯 Stop 钩子）」之间切换，并选择何时开始说话",
+        briefingTitle: "语音播报与实时试听",
+        briefingDesc: "集中配置播报模式、开口时机、默认音色，并直接试听测速",
+        idleUnloadLabel: "空闲自动释放显存",
+        idleUnloadHint: "连续无播报达到设定时长后自动停止 GPU 服务释放全部显存；下次播报时自动无感拉起（仅 GPU 档位生效）。",
+        idleOptOff: "关闭（常驻显存）",
+        idleOpt5: "5 分钟后释放",
+        idleOpt10: "10 分钟后释放",
+        idleOpt15: "15 分钟后释放",
+        idleOpt30: "30 分钟后释放",
+        idleUnloadSaving: "正在保存空闲显存释放策略…",
+        voiceSaving: "正在保存默认音色…",
         briefingBadgeAi: "AI 摘要",
         briefingBadgeEco: "省流模式",
         briefingModeLabel: "播报模式（Token 策略）",
@@ -1667,9 +1869,25 @@
         gameAutoOn: "Auto On",
         gameAutoOff: "Off",
         probeGame: "Probe Now",
-        gameFullscreen: "Detect exclusive fullscreen games (DirectX)",
+        gameFullscreen: "Auto-detect fullscreen & borderless games (multi-monitor & background sticky)",
+        gameWhitelistTitle: "Game Process Whitelist",
+        manageWhitelist: "Manage Whitelist",
+        wlCountFmt: "{count} processes",
+        wlModalTitle: "Game Process Whitelist",
+        wlSearchPlaceholder: "Search process name…",
+        wlAddPlaceholder: "Enter process name (e.g. Endfield or Endfield.exe, comma-separated)",
+        wlAddBtn: "+ Add",
+        wlModalHint: "Tip: .exe is appended automatically; paste multiple names separated by commas, semicolons, or newlines. Click Save & Apply to sync immediately.",
+        wlResetBtn: "Reset Defaults",
+        wlCancelBtn: "Cancel",
+        wlSaveBtn: "Save & Apply",
+        wlEmptyAll: "Whitelist is empty. Add a process above or click Reset Defaults.",
+        wlEmptySearch: "No processes matching \"{q}\".",
+        wlEmptyChips: "Empty",
+        wlRemoveTitle: "Remove {name}",
+        wlSaving: "Saving and applying game whitelist…",
         gameWhitelistLabel: "Game process whitelist (one per line or comma-separated)",
-        gameWhitelistHint: "Hysteresis: 2 consecutive hits (~10s) switch to cpu-06; 3 misses (~15s) restore your GPU profile. Click Save below after editing.",
+        gameWhitelistHint: "Hysteresis: 2 consecutive hits (~10s) switch to cpu-06; 3 misses (~15s) restore your GPU profile. Fullscreen-detected games stay sticky in the background until exit.",
         accelTitle: "Streaming & VRAM Acceleration (0.6B / 1.7B)",
         accelDesc: "Decoupled from model profiles—toggle independently",
         streamTitle: "Streaming PCM Playback",
@@ -1794,8 +2012,17 @@
         autoDisableMsg: "Switching to manual start…",
         savingForStart: "Saving path and starting…",
         savingPaths: "Saving paths…",
-        briefingTitle: "Briefing Mode & Speech Timing",
-        briefingDesc: "Choose between slimmed AI Spoken Summary and Eco Mode (Stop-hook only), plus when audio starts",
+        briefingTitle: "Voice Briefing & Live Test",
+        briefingDesc: "Configure briefing mode, speech timing, default voice, and run live latency tests together",
+        idleUnloadLabel: "Auto-Release VRAM When Idle",
+        idleUnloadHint: "Stops the GPU service after inactivity to free 100% of VRAM, then wakes it automatically on the next speech (GPU profiles only).",
+        idleOptOff: "Off (keep loaded)",
+        idleOpt5: "Release after 5 min",
+        idleOpt10: "Release after 10 min",
+        idleOpt15: "Release after 15 min",
+        idleOpt30: "Release after 30 min",
+        idleUnloadSaving: "Saving idle VRAM release policy…",
+        voiceSaving: "Saving default voice…",
         briefingBadgeAi: "AI Summary",
         briefingBadgeEco: "Eco Mode",
         briefingModeLabel: "Briefing Mode (Token Strategy)",
@@ -1844,6 +2071,10 @@
       el.openStudioBtn.title = t("openStudioTitle");
       el.autoStartPath.placeholder = t("installPathPlaceholder");
       el.testText.placeholder = t("testTextPlaceholder");
+      if (el.wlSearchInput) el.wlSearchInput.placeholder = t("wlSearchPlaceholder");
+      if (el.wlAddInput) el.wlAddInput.placeholder = t("wlAddPlaceholder");
+      renderWhitelistSummary();
+      if (el.whitelistDialog && el.whitelistDialog.open) renderWhitelistModalList();
       if (!el.testText.value.trim() || el.testText.value === prevDefaultTest) {
         el.testText.value = t("defaultTestText");
       }
@@ -1922,13 +2153,26 @@
       autoGameModeLabel: document.getElementById("autoGameModeLabel"),
       probeGameBtn: document.getElementById("probeGameBtn"),
       gameDetectFullscreen: document.getElementById("gameDetectFullscreen"),
-      gameProcessList: document.getElementById("gameProcessList"),
+      whitelistCountBadge: document.getElementById("whitelistCountBadge"),
+      whitelistPreviewChips: document.getElementById("whitelistPreviewChips"),
+      openWhitelistBtn: document.getElementById("openWhitelistBtn"),
+      whitelistDialog: document.getElementById("whitelistDialog"),
+      wlModalCountBadge: document.getElementById("wlModalCountBadge"),
+      wlCloseBtn: document.getElementById("wlCloseBtn"),
+      wlSearchInput: document.getElementById("wlSearchInput"),
+      wlAddInput: document.getElementById("wlAddInput"),
+      wlAddBtn: document.getElementById("wlAddBtn"),
+      wlList: document.getElementById("wlList"),
+      wlResetBtn: document.getElementById("wlResetBtn"),
+      wlCancelBtn: document.getElementById("wlCancelBtn"),
+      wlSaveBtn: document.getElementById("wlSaveBtn"),
 
       briefingModeBadge: document.getElementById("briefingModeBadge"),
       briefingModeSelect: document.getElementById("briefingModeSelect"),
       briefingModeHint: document.getElementById("briefingModeHint"),
       speakTimingSelect: document.getElementById("speakTimingSelect"),
       speakTimingHint: document.getElementById("speakTimingHint"),
+      idleUnloadSelect: document.getElementById("idleUnloadSelect"),
 
       streamingPlaybackToggle: document.getElementById("streamingPlaybackToggle"),
       streamingPlaybackLabel: document.getElementById("streamingPlaybackLabel"),
@@ -2251,15 +2495,24 @@
         lastAiTiming = cfg.speakTiming === "after_text" ? "after_text" : "async";
         el.briefingModeSelect.value = modeVal;
         el.speakTimingSelect.value = modeVal === "hook_only" ? "after_text" : lastAiTiming;
+        if (el.idleUnloadSelect) {
+          const idleVal = String(cfg.idleUnloadMinutes || 0);
+          const hasOpt = Array.from(el.idleUnloadSelect.options).some((o) => o.value === idleVal);
+          el.idleUnloadSelect.value = hasOpt ? idleVal : "0";
+        }
         el.autoStartWithAgyToggle.checked = Boolean(cfg.autoStartWithAgy);
         el.autoStartPath.value = cfg.autoStartPath || "";
         el.voiceHome.value = cfg.voiceHome || "";
         el.voicePort.value = cfg.voicePort || 8794;
         el.warmupOnStart.checked = cfg.warmupOnStart !== false;
         el.gameDetectFullscreen.checked = cfg.gameDetectFullscreen !== false;
-        el.gameProcessList.value = Array.isArray(cfg.gameProcessList)
-          ? cfg.gameProcessList.join("\n")
-          : "";
+        currentGameProcessList = Array.isArray(cfg.gameProcessList) ? [...cfg.gameProcessList] : [];
+        if (Array.isArray(state.defaultGameProcessList) && state.defaultGameProcessList.length > 0) {
+          defaultGameProcessList = [...state.defaultGameProcessList];
+        } else if (defaultGameProcessList.length === 0) {
+          defaultGameProcessList = [...currentGameProcessList];
+        }
+        renderWhitelistSummary();
         renderVoices(status.voices, cfg.defaultVoice || status.defaultVoice || "kimi");
       }
       syncBriefingControls();
@@ -2342,7 +2595,7 @@
       }
 
       // Badge & versions
-      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.4.1";
+      const curVer = info.currentVersion || (appState && appState.pluginVersion) || "0.5.0";
       el.updCurrentVer.textContent = `v${curVer}`;
       el.updLocalMeta.textContent = info.localSha ? t("updCommitFmt", { sha: info.localSha.slice(0, 7) }) : t("updLocalInstalled");
       el.updRemoteVer.textContent = info.remoteVersion ? `v${info.remoteVersion}` : "-";
@@ -2476,7 +2729,7 @@
 
     async function triggerCheckUpdate() {
       openUpdateDialog();
-      const currentVer = (appState && appState.pluginVersion) || "0.4.1";
+      const currentVer = (appState && appState.pluginVersion) || "0.5.0";
       if (!isEmbedded) {
         renderPluginUpdate({
           checking: false,
@@ -2647,9 +2900,10 @@
         warmupOnStart: el.warmupOnStart.checked,
         streamingPlayback: el.streamingPlaybackToggle.checked,
         lowVramGraph: el.lowVramGraphToggle.checked,
+        idleUnloadMinutes: el.idleUnloadSelect ? (Number.parseInt(el.idleUnloadSelect.value, 10) || 0) : 0,
         autoGameMode: el.autoGameModeToggle.checked,
         gameDetectFullscreen: el.gameDetectFullscreen.checked,
-        gameProcessList: el.gameProcessList.value,
+        gameProcessList: currentGameProcessList,
         startIfConfigured,
       };
       if (!isEmbedded) {
@@ -2863,6 +3117,150 @@
       el.autoGameModeLabel.textContent = el.autoGameModeToggle.checked ? t("gameAutoOn") : t("gameAutoOff");
       saveConfig({ startIfConfigured: false, statusHint: t("gameUpdating") });
     });
+    function normalizeWhitelistEntries(raw) {
+      const tokens = String(raw || "").split(/[\r\n,，;；]+/);
+      const out = [];
+      for (const tok of tokens) {
+        let name = tok.trim();
+        if (!name) continue;
+        if (!/\.exe$/i.test(name)) name += ".exe";
+        out.push(name);
+      }
+      return out;
+    }
+
+    function renderWhitelistSummary() {
+      if (!el.whitelistCountBadge || !el.whitelistPreviewChips) return;
+      const list = Array.isArray(currentGameProcessList) ? currentGameProcessList : [];
+      el.whitelistCountBadge.textContent = t("wlCountFmt", { count: list.length });
+      el.whitelistPreviewChips.innerHTML = "";
+      if (list.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "wl-chip is-more";
+        empty.textContent = t("wlEmptyChips");
+        el.whitelistPreviewChips.appendChild(empty);
+        return;
+      }
+      const maxPreview = 4;
+      for (const name of list.slice(0, maxPreview)) {
+        const chip = document.createElement("span");
+        chip.className = "wl-chip";
+        chip.textContent = name;
+        el.whitelistPreviewChips.appendChild(chip);
+      }
+      if (list.length > maxPreview) {
+        const more = document.createElement("span");
+        more.className = "wl-chip is-more";
+        more.textContent = `+${list.length - maxPreview}`;
+        el.whitelistPreviewChips.appendChild(more);
+      }
+    }
+
+    function renderWhitelistModalList() {
+      if (!el.wlList || !el.wlModalCountBadge) return;
+      const query = (el.wlSearchInput ? el.wlSearchInput.value : "").trim().toLowerCase();
+      el.wlModalCountBadge.textContent = t("wlCountFmt", { count: wlDraftList.length });
+      el.wlList.innerHTML = "";
+      const filtered = query
+        ? wlDraftList.filter((name) => name.toLowerCase().includes(query))
+        : wlDraftList;
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "wl-empty";
+        empty.textContent = query ? t("wlEmptySearch", { q: query }) : t("wlEmptyAll");
+        el.wlList.appendChild(empty);
+        return;
+      }
+      for (const name of filtered) {
+        const row = document.createElement("div");
+        row.className = "wl-item";
+        row.setAttribute("role", "listitem");
+        const span = document.createElement("span");
+        span.className = "wl-item-name";
+        span.textContent = name;
+        span.title = name;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "wl-remove";
+        btn.textContent = "×";
+        btn.title = t("wlRemoveTitle", { name });
+        btn.setAttribute("aria-label", t("wlRemoveTitle", { name }));
+        btn.addEventListener("click", () => {
+          wlDraftList = wlDraftList.filter((item) => item.toLowerCase() !== name.toLowerCase());
+          renderWhitelistModalList();
+        });
+        row.appendChild(span);
+        row.appendChild(btn);
+        el.wlList.appendChild(row);
+      }
+    }
+
+    function addWhitelistDraftEntries() {
+      if (!el.wlAddInput) return;
+      const entries = normalizeWhitelistEntries(el.wlAddInput.value);
+      if (entries.length === 0) return;
+      const seen = new Set(wlDraftList.map((n) => n.toLowerCase()));
+      for (const entry of entries) {
+        const key = entry.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          wlDraftList.push(entry);
+        }
+      }
+      el.wlAddInput.value = "";
+      renderWhitelistModalList();
+      el.wlAddInput.focus();
+    }
+
+    function openWhitelistDialog() {
+      wlDraftList = [...currentGameProcessList];
+      if (el.wlSearchInput) el.wlSearchInput.value = "";
+      if (el.wlAddInput) el.wlAddInput.value = "";
+      renderWhitelistModalList();
+      if (typeof el.whitelistDialog.showModal === "function") {
+        el.whitelistDialog.showModal();
+      } else {
+        el.whitelistDialog.setAttribute("open", "");
+      }
+    }
+
+    function closeWhitelistDialog() {
+      if (el.whitelistDialog.open && typeof el.whitelistDialog.close === "function") {
+        el.whitelistDialog.close();
+      } else {
+        el.whitelistDialog.removeAttribute("open");
+      }
+    }
+
+    el.openWhitelistBtn.addEventListener("click", openWhitelistDialog);
+    el.wlCloseBtn.addEventListener("click", closeWhitelistDialog);
+    el.wlCancelBtn.addEventListener("click", closeWhitelistDialog);
+    el.wlSearchInput.addEventListener("input", renderWhitelistModalList);
+    el.wlAddBtn.addEventListener("click", addWhitelistDraftEntries);
+    el.wlAddInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addWhitelistDraftEntries();
+      }
+    });
+    el.wlResetBtn.addEventListener("click", () => {
+      wlDraftList = [...defaultGameProcessList];
+      renderWhitelistModalList();
+    });
+    el.wlSaveBtn.addEventListener("click", async () => {
+      // Also commit any typed-but-not-yet-added text in the add box.
+      if (el.wlAddInput && el.wlAddInput.value.trim()) {
+        addWhitelistDraftEntries();
+      }
+      currentGameProcessList = [...wlDraftList];
+      renderWhitelistSummary();
+      closeWhitelistDialog();
+      await saveConfig({ startIfConfigured: false, statusHint: t("wlSaving") });
+    });
+    el.whitelistDialog.addEventListener("click", (event) => {
+      if (event.target === el.whitelistDialog) closeWhitelistDialog();
+    });
+
     el.probeGameBtn.addEventListener("click", async () => {
       if (!isEmbedded) return;
       setBusy(true, t("probeRunning"));
@@ -2953,6 +3351,12 @@
         el.cancelDownloadBtn.disabled = false;
       }
     });
+    el.idleUnloadSelect.addEventListener("change", () => {
+      saveConfig({ startIfConfigured: false, statusHint: t("idleUnloadSaving") });
+    });
+    el.defaultVoice.addEventListener("change", () => {
+      saveConfig({ startIfConfigured: false, statusHint: t("voiceSaving") });
+    });
     el.testSpeakBtn.addEventListener("click", testSpeak);
 
     el.autoStartPath.addEventListener("input", () => updatePathBadges(appState && appState.paths));
@@ -2993,6 +3397,7 @@
             warmupOnStart: true,
             streamingPlayback: true,
             lowVramGraph: true,
+            idleUnloadMinutes: 0,
             autoGameMode: true,
             gameDetectFullscreen: true,
             gameProcessList: ["Cyberpunk2077.exe", "EldenRing.exe", "YuanShen.exe"],
@@ -3023,12 +3428,12 @@
             running: false,
             logs: [],
           },
-          pluginVersion: "0.4.1",
+          pluginVersion: "0.5.0",
           pluginUpdate: {
             checking: false,
             updating: false,
             status: "idle",
-            currentVersion: "0.4.1",
+            currentVersion: "0.5.0",
             logs: [],
           },
           lastMetrics: {
@@ -3044,7 +3449,7 @@
 
       try {
         const initRes = await sendRequest("ui/initialize", {
-          appInfo: { name: "HachiMic 语音设置", version: "0.4.1" },
+          appInfo: { name: "HachiMic 语音设置", version: "0.5.0" },
           appCapabilities: { availableDisplayModes: ["inline"] },
           protocolVersion: "2026-01-26",
         });

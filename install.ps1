@@ -57,7 +57,7 @@ function Copy-CleanPluginTree {
         }
     }
 
-    $dirs = @("assets", "rules", "skills", "resources", "scripts", "patches", "tests")
+    $dirs = @("assets", "bin", "rules", "skills", "resources", "scripts", "patches", "tests")
     $excludedDirNames = @(".git", ".data", "__pycache__", "node_modules")
     $excludedFileExts = @(".pyc", ".pyo", ".tmp", ".log")
 

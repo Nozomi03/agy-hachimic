@@ -8,15 +8,19 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
-import { preferPythonw, resolveHelperPython } from "./python-resolver.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const PLUGIN_MANIFEST_PATH = path.join(PLUGIN_ROOT, "plugin.json");
-const PLAYER_SCRIPT = path.join(__dirname, "pcm-stream-player.py");
-const GAME_WATCHER_SCRIPT = path.join(__dirname, "game-watcher.py");
+const NATIVE_BIN = path.join(PLUGIN_ROOT, "bin", "hachimic-native.exe");
 const SETTINGS_HTML_PATH = path.join(PLUGIN_ROOT, "resources", "settings.html");
 const APP_URI = "ui://agy-hachimic/settings.html";
+
+function preferPythonw(scriptsDir) {
+  const pythonw = path.join(scriptsDir, "pythonw.exe");
+  if (fs.existsSync(pythonw)) return pythonw;
+  return path.join(scriptsDir, "python.exe");
+}
 
 function resolveDefaultVoiceHome() {
   const override = (process.env.VOICE_HOME || "").trim();
@@ -137,6 +141,12 @@ function parsePort(value, fallback) {
   return fallback;
 }
 
+function parseIdleUnloadMinutes(raw, fallback = 0) {
+  const num = Number.parseInt(String(raw ?? ""), 10);
+  if (Number.isInteger(num) && num >= 0 && num <= 1440) return num;
+  return fallback;
+}
+
 function isValidVoiceId(value) {
   return typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 }
@@ -213,6 +223,7 @@ function defaultPluginConfig() {
     warmupOnStart: true,
     streamingPlayback: true,
     lowVramGraph: true,
+    idleUnloadMinutes: 0,
     autoGameMode: true,
     gameDetectFullscreen: true,
     gameProcessList: [...DEFAULT_GAME_PROCESS_LIST],
@@ -279,6 +290,10 @@ function loadPluginConfig() {
         typeof parsed.lowVramGraph === "boolean"
           ? parsed.lowVramGraph
           : defaults.lowVramGraph,
+      idleUnloadMinutes:
+        parsed.idleUnloadMinutes !== undefined
+          ? parseIdleUnloadMinutes(parsed.idleUnloadMinutes, defaults.idleUnloadMinutes)
+          : defaults.idleUnloadMinutes,
       autoGameMode:
         typeof parsed.autoGameMode === "boolean"
           ? parsed.autoGameMode
@@ -370,6 +385,10 @@ function savePluginConfig(patch) {
       typeof patch.lowVramGraph === "boolean"
         ? patch.lowVramGraph
         : current.lowVramGraph,
+    idleUnloadMinutes:
+      patch.idleUnloadMinutes !== undefined
+        ? parseIdleUnloadMinutes(patch.idleUnloadMinutes, current.idleUnloadMinutes)
+        : current.idleUnloadMinutes,
     autoGameMode:
       typeof patch.autoGameMode === "boolean"
         ? patch.autoGameMode
@@ -405,10 +424,6 @@ function getControlPath(cfg = loadPluginConfig()) {
 
 function getSettingsPath(cfg = loadPluginConfig()) {
   return path.join(cfg.voiceHome, "settings.json");
-}
-
-function getCliPythonPath(cfg = loadPluginConfig()) {
-  return resolveHelperPython(cfg).executable;
 }
 
 function getRuntimePythonPath(profile = "cuda-06", cfg = loadPluginConfig()) {
@@ -447,7 +462,6 @@ function validatePaths(cfg = loadPluginConfig()) {
   const serviceSettings = readServiceSettings(cfg);
   const activeProfile = serviceSettings.profile || "cuda-06";
   const runtimePython = getRuntimePythonPath(activeProfile, cfg);
-  const helperPy = resolveHelperPython(cfg);
 
   const launcherExists = effectiveRoot
     ? fs.existsSync(path.join(effectiveRoot, "launcher.py"))
@@ -468,9 +482,8 @@ function validatePaths(cfg = loadPluginConfig()) {
     launcherExists,
     voiceHomeConflictsWithRoot,
     runtimeExists: fs.existsSync(runtimePython),
-    cliPythonExists: Boolean(helperPy.executable),
-    helperPythonPath: helperPy.executable,
-    helperPythonSource: helperPy.source,
+    nativeBinaryExists: fs.existsSync(NATIVE_BIN),
+    nativeBinaryPath: NATIVE_BIN,
     voiceHomeExists: fs.existsSync(cfg.voiceHome),
     configFile: CONFIG_FILE,
   };
@@ -924,29 +937,23 @@ class PersistentStreamPlayer {
   constructor() {
     this.child = null;
     this.rl = null;
-    this.pythonExe = null;
     this.readyPromise = null;
     this.waiters = new Map();
     this.closed = false;
   }
 
-  ensureReady(cfg = loadPluginConfig()) {
+  ensureReady() {
     if (this.closed) {
       return Promise.reject(new Error("Stream player is shutting down"));
     }
-    const desiredPython = getCliPythonPath(cfg);
-    if (this.child && this.readyPromise && this.pythonExe === desiredPython) {
+    if (this.child && this.readyPromise) {
       return this.readyPromise;
     }
-    if (this.child && this.pythonExe !== desiredPython) {
-      this._terminateChild();
-    }
-    if (!desiredPython || !fs.existsSync(desiredPython) || !fs.existsSync(PLAYER_SCRIPT)) {
-      return Promise.reject(new Error("未找到可用的 Python 运行环境（HachiMic 便携环境或系统 Python 3），无法启动流式播放器"));
+    if (!fs.existsSync(NATIVE_BIN)) {
+      return Promise.reject(new Error("未找到原生组件 bin/hachimic-native.exe，请先编译或下载发布包"));
     }
 
-    this.pythonExe = desiredPython;
-    const child = spawn(desiredPython, ["-I", "-B", "-u", "-X", "utf8", PLAYER_SCRIPT], {
+    const child = spawn(NATIVE_BIN, ["player"], {
       cwd: __dirname,
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
@@ -1032,7 +1039,6 @@ class PersistentStreamPlayer {
     }
     this.child = null;
     this.readyPromise = null;
-    this.pythonExe = null;
     const pending = Array.from(this.waiters.values());
     this.waiters.clear();
     for (const w of pending) {
@@ -1308,6 +1314,7 @@ function shutdownAllAndExit(exitCode = 0, shouldExit = false) {
     shutdownPromise = (async () => {
       modelInstaller.cancel();
       gameMode.stop();
+      idleVram.stop();
       streamPlayer.shutdown();
       const cfg = loadPluginConfig();
       try {
@@ -1337,6 +1344,7 @@ process.on("SIGTERM", () => {
 process.on("exit", () => {
   modelInstaller.cancel();
   gameMode.stop();
+  idleVram.stop();
   streamPlayer.shutdown();
 });
 
@@ -1606,7 +1614,7 @@ const UPDATE_ROOT_FILES = [
   "install.ps1",
   ".gitignore",
 ];
-const UPDATE_DIRS = ["assets", "rules", "skills", "resources", "scripts", "patches", "tests"];
+const UPDATE_DIRS = ["assets", "bin", "rules", "skills", "resources", "scripts", "patches", "tests"];
 const UPDATE_EXCLUDED_DIR_NAMES = new Set([".git", ".data", "__pycache__", "node_modules"]);
 const UPDATE_EXCLUDED_EXTS = new Set([".pyc", ".pyo", ".tmp", ".log"]);
 
@@ -1967,6 +1975,18 @@ class PluginUpdateManager {
   constructor() {
     const info = readLocalPluginInfo();
     const meta = readUpdateMeta();
+    if (meta && meta.pendingRestartVerification === true) {
+      try {
+        writeJsonAtomic(UPDATE_META_FILE, {
+          ...meta,
+          pendingRestartVerification: false,
+          verifiedVersion: info.version,
+          verifiedAt: new Date().toISOString(),
+        });
+      } catch {
+        // ignore write failure on read-only path
+      }
+    }
     this.state = {
       checking: false,
       updating: false,
@@ -2229,6 +2249,7 @@ class PluginUpdateManager {
       this.state.stageLabel = "正在停止当前运行的 HachiMic 服务与后台辅助进程…";
       modelInstaller.cancel();
       gameMode.stop();
+      idleVram.stop();
       streamPlayer.shutdown();
 
       const stopCfg = loadPluginConfig();
@@ -2330,6 +2351,7 @@ class PluginUpdateManager {
         installedSha: this.state.remoteSha || "",
         updatedAt: new Date().toISOString(),
         filesUpdated: copied,
+        pendingRestartVerification: true,
       });
 
       // Stage 6: Complete — prompt user to restart Antigravity
@@ -2374,11 +2396,11 @@ class GameModeController {
   constructor() {
     this.child = null;
     this.rl = null;
-    this.pythonExe = null;
     this.ready = false;
     this.transitioning = false;
     this.userOverrideInGame = false;
     this.autoSwitched = false;
+    this.lastFailedSwitchAt = 0;
     this.consecutiveHits = 0;
     this.consecutiveMisses = 0;
     this.state = {
@@ -2447,16 +2469,13 @@ class GameModeController {
       return;
     }
     if (cfg.autoGameMode === false) return;
-    const desiredPython = getCliPythonPath(cfg);
-    if (this.child && this.pythonExe === desiredPython) return;
-    if (this.child) this.stop();
-    if (!desiredPython || !fs.existsSync(desiredPython) || !fs.existsSync(GAME_WATCHER_SCRIPT)) {
+    if (this.child) return;
+    if (!fs.existsSync(NATIVE_BIN)) {
       this.state.watching = false;
-      this.state.error = "未找到可用的 Python 运行环境（HachiMic 便携环境或系统 Python 3）";
+      this.state.error = "未找到原生组件 bin/hachimic-native.exe";
       return;
     }
-    this.pythonExe = desiredPython;
-    const child = spawn(desiredPython, ["-I", "-B", "-u", "-X", "utf8", GAME_WATCHER_SCRIPT], {
+    const child = spawn(NATIVE_BIN, ["game-watcher"], {
       cwd: __dirname,
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
@@ -2493,7 +2512,6 @@ class GameModeController {
       if (this.child === child) {
         this.child = null;
         this.ready = false;
-        this.pythonExe = null;
         this.state.watching = false;
         if (this.rl) {
           try {
@@ -2510,6 +2528,8 @@ class GameModeController {
     if (cfg.autoGameMode === false) {
       return;
     }
+    this.lastFailedSwitchAt = 0;
+    this.state.error = "";
     this.ensureStarted(cfg);
     if (this.ready) {
       this._send({ cmd: "probe" });
@@ -2541,7 +2561,6 @@ class GameModeController {
     this.state.lastCheckedAt = new Date().toISOString();
     this.state.quns = msg.quns ?? null;
     this.state.reason = inGame ? msg.reason || "game_detected" : null;
-    this.state.error = "";
 
     if (inGame) {
       this.consecutiveHits += 1;
@@ -2554,6 +2573,7 @@ class GameModeController {
     if (inGame && this.consecutiveHits >= 2) {
       this.state.inGame = true;
       if (this.transitioning || this.userOverrideInGame || this.autoSwitched) return;
+      if (this.lastFailedSwitchAt && Date.now() - this.lastFailedSwitchAt < 30000) return;
       const serviceSettings = readServiceSettings(cfg);
       const curProfile = serviceSettings.profile || "cuda-06";
       if (curProfile !== "cuda-06" && curProfile !== "cuda-17") return;
@@ -2564,19 +2584,34 @@ class GameModeController {
         const latestCfg = loadPluginConfig();
         if (latestCfg.autoGameMode === false) return;
         savePluginConfig({ preGameProfile: curProfile });
-        this.autoSwitched = true;
         const running = await isServiceRunning(latestCfg);
         if (running) {
-          await handleSwitchProfile(
+          const sw = await handleSwitchProfile(
             { profile: "cpu-06", warmup: latestCfg.warmupOnStart !== false },
             { fromGameMode: true },
           );
+          if (sw?.isError) {
+            this.state.error = sw.payload?.error || "自动切换到 cpu-06 失败";
+            this.lastFailedSwitchAt = Date.now();
+            this.autoSwitched = false;
+            savePluginConfig({ preGameProfile: "" });
+          } else {
+            this.autoSwitched = true;
+            this.state.error = "";
+            this.lastFailedSwitchAt = 0;
+          }
         } else {
           const latestSvc = readServiceSettings(latestCfg);
           latestSvc.profile = "cpu-06";
           writeJsonAtomic(getSettingsPath(latestCfg), latestSvc);
+          this.autoSwitched = true;
+          this.state.error = "";
+          this.lastFailedSwitchAt = 0;
         }
       } catch (err) {
+        this.autoSwitched = false;
+        savePluginConfig({ preGameProfile: "" });
+        this.lastFailedSwitchAt = Date.now();
         this.state.error = err?.message || String(err);
       } finally {
         this.transitioning = false;
@@ -2591,6 +2626,7 @@ class GameModeController {
       const shouldRestore =
         this.autoSwitched || (Boolean(cfg.preGameProfile) && curProfile === "cpu-06");
       if (!shouldRestore) return;
+      if (this.lastFailedSwitchAt && Date.now() - this.lastFailedSwitchAt < 30000) return;
 
       const restoreTarget =
         cfg.preGameProfile === "cuda-17" || cfg.preGameProfile === "cuda-06"
@@ -2599,21 +2635,37 @@ class GameModeController {
       this.transitioning = true;
       try {
         await this._waitDrainIfBusy();
-        this.autoSwitched = false;
-        savePluginConfig({ preGameProfile: "" });
         const latestCfg = loadPluginConfig();
         const running = await isServiceRunning(latestCfg);
         if (running) {
-          await handleSwitchProfile(
+          const sw = await handleSwitchProfile(
             { profile: restoreTarget, warmup: latestCfg.warmupOnStart !== false },
             { fromGameMode: true },
           );
+          if (sw?.isError) {
+            this.state.error = sw.payload?.error || ("自动恢复 " + restoreTarget + " 失败");
+            this.lastFailedSwitchAt = Date.now();
+            this.autoSwitched = true;
+            savePluginConfig({ preGameProfile: restoreTarget });
+          } else {
+            this.autoSwitched = false;
+            savePluginConfig({ preGameProfile: "" });
+            this.state.error = "";
+            this.lastFailedSwitchAt = 0;
+          }
         } else {
           const latestSvc = readServiceSettings(latestCfg);
           latestSvc.profile = restoreTarget;
           writeJsonAtomic(getSettingsPath(latestCfg), latestSvc);
+          this.autoSwitched = false;
+          savePluginConfig({ preGameProfile: "" });
+          this.state.error = "";
+          this.lastFailedSwitchAt = 0;
         }
       } catch (err) {
+        this.autoSwitched = true;
+        savePluginConfig({ preGameProfile: restoreTarget });
+        this.lastFailedSwitchAt = Date.now();
         this.state.error = err?.message || String(err);
       } finally {
         this.transitioning = false;
@@ -2625,7 +2677,6 @@ class GameModeController {
     const child = this.child;
     this.child = null;
     this.ready = false;
-    this.pythonExe = null;
     this.state.watching = false;
     if (this.rl) {
       try {
@@ -2648,6 +2699,100 @@ class GameModeController {
 }
 
 const gameMode = new GameModeController();
+
+// --- Idle GPU VRAM auto-release controller ---
+
+class IdleVramController {
+  constructor() {
+    this.lastActivityAt = Date.now();
+    this.unloadedByIdle = false;
+    this.lastUnloadAt = null;
+    this.timer = null;
+    this.checking = false;
+  }
+
+  noteActivity({ clearUnloaded = true } = {}) {
+    this.lastActivityAt = Date.now();
+    if (clearUnloaded) {
+      this.unloadedByIdle = false;
+    }
+  }
+
+  noteManualStop() {
+    this.unloadedByIdle = false;
+  }
+
+  getSnapshot() {
+    return {
+      unloadedByIdle: this.unloadedByIdle,
+      lastUnloadAt: this.lastUnloadAt,
+      lastActivityAt: new Date(this.lastActivityAt).toISOString(),
+    };
+  }
+
+  syncConfig() {
+    const cfg = loadPluginConfig();
+    if (cfg.idleUnloadMinutes > 0) {
+      if (!this.timer) {
+        this.timer = setInterval(() => {
+          void this.check();
+        }, 30000);
+        if (typeof this.timer.unref === "function") this.timer.unref();
+      }
+    } else {
+      this.stop();
+    }
+  }
+
+  stop() {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  async check() {
+    if (
+      this.checking ||
+      draining ||
+      gameMode.transitioning ||
+      pluginUpdater.state.updating ||
+      modelInstaller.state.running
+    ) {
+      return;
+    }
+    const cfg = loadPluginConfig();
+    if (!(cfg.idleUnloadMinutes > 0)) return;
+    if (Date.now() - this.lastActivityAt < cfg.idleUnloadMinutes * 60 * 1000) return;
+    if (!(await isServiceRunning(cfg))) return;
+    const svc = readServiceSettings(cfg);
+    if (svc.profile !== "cuda-06" && svc.profile !== "cuda-17") return;
+
+    this.checking = true;
+    try {
+      await withServiceLock(async () => {
+        const latestCfg = loadPluginConfig();
+        if (!(latestCfg.idleUnloadMinutes > 0)) return;
+        if (Date.now() - this.lastActivityAt < latestCfg.idleUnloadMinutes * 60 * 1000) return;
+        if (!(await isServiceRunning(latestCfg))) return;
+        const latestSvc = readServiceSettings(latestCfg);
+        if (latestSvc.profile !== "cuda-06" && latestSvc.profile !== "cuda-17") return;
+        await cleanupOrStopOldService(latestCfg, {
+          gracefulTimeoutMs: 6000,
+          killTimeoutMs: 4000,
+        });
+        this.unloadedByIdle = true;
+        this.lastUnloadAt = new Date().toISOString();
+      });
+    } catch {
+      // retry on next interval
+    } finally {
+      this.checking = false;
+    }
+  }
+}
+
+const idleVram = new IdleVramController();
 
 // --- Service launch / silent auto-start / self-healing shutdown ---
 
@@ -2677,6 +2822,9 @@ async function spawnServiceDetached(installRoot, cfg) {
         FOR_DISABLE_CONSOLE_CTRL_HANDLER: "1",
         VOICE_ENABLE_17B_GRAPH: "1",
         VOICE_LOW_VRAM_GRAPH: cfg.lowVramGraph ? "1" : "0",
+        PYTORCH_CUDA_ALLOC_CONF:
+          process.env.PYTORCH_CUDA_ALLOC_CONF ||
+          "max_split_size_mb:128,garbage_collection_threshold:0.6",
         VOICE_REUSE_CU128_FOR_CPU: "1",
         VOICE_CPU_THREADS: "4",
         VOICE_CPU_ECORE_ONLY: "1",
@@ -2877,14 +3025,14 @@ async function speakViaStream(item) {
     const running = await isServiceRunning(cfg);
     if (!running) {
       const paths = validatePaths(cfg);
-      if (!paths.autoStartConfigured) {
+      if (!paths.autoStartConfigured && !idleVram.unloadedByIdle) {
         return {
           ok: true,
           skipped: true,
           reason: "HachiMic service is not running",
         };
       }
-      const startRes = await ensureAutoStarted("speak_brief", { force: false });
+      const startRes = await ensureAutoStarted("speak_brief", { force: idleVram.unloadedByIdle });
       if (!startRes.ok) {
         return {
           ok: false,
@@ -2893,6 +3041,7 @@ async function speakViaStream(item) {
         };
       }
     }
+    idleVram.noteActivity({ clearUnloaded: true });
 
     const playerReadyPromise = streamPlayer.ensureReady(cfg);
     const serviceProfile = readServiceSettings(cfg).profile || "cuda-06";
@@ -3081,7 +3230,7 @@ async function handleSpeakBrief(args, { ignorePaused = false, isAppTest = false 
 
   const running = await isServiceRunning(cfg);
   const paths = validatePaths(cfg);
-  if (!running && !paths.autoStartConfigured) {
+  if (!running && !paths.autoStartConfigured && !idleVram.unloadedByIdle) {
     return {
       isError: false,
       payload: fullReply
@@ -3093,6 +3242,7 @@ async function handleSpeakBrief(args, { ignorePaused = false, isAppTest = false 
         : { ok: true, skipped: true },
     };
   }
+  idleVram.noteActivity({ clearUnloaded: false });
 
   if (wait) {
     const result = await enqueueSpeak({ text: cleanText, kind, voice });
@@ -3107,8 +3257,10 @@ async function handleSpeakBrief(args, { ignorePaused = false, isAppTest = false 
     kind === "conclusion" &&
     (cfg.briefingMode === "hook_only" || cfg.speakTiming === "after_text")
   ) {
-    if (!running && paths.autoStartConfigured) {
-      void ensureAutoStarted("speak_defer", { force: false });
+    if (!running && (paths.autoStartConfigured || idleVram.unloadedByIdle)) {
+      void ensureAutoStarted("speak_defer", { force: idleVram.unloadedByIdle }).then((r) => {
+        if (r?.ok && !r.skipped) idleVram.noteActivity({ clearUnloaded: true });
+      });
     }
     return {
       isError: false,
@@ -3190,6 +3342,7 @@ function handleSwitchProfile(args, { fromGameMode = false } = {}) {
     if (!fromGameMode) {
       gameMode.noteManualProfileSwitch(target);
     }
+    idleVram.noteActivity({ clearUnloaded: true });
 
     const cfg = loadPluginConfig();
     const paths = validatePaths(cfg);
@@ -3320,6 +3473,8 @@ async function getAppState() {
     pluginVersion: readLocalPluginInfo().version,
     pluginUpdate: pluginUpdater.getState(),
     gameState: gameMode.getSnapshot(),
+    idleVram: idleVram.getSnapshot(),
+    defaultGameProcessList: DEFAULT_GAME_PROCESS_LIST,
     modelInstall: modelInstaller.getState(),
     lastAutoStart,
     lastMetrics,
@@ -3603,6 +3758,7 @@ rl.on("line", async (line) => {
       // Non-blocking: only launches HachiMic if autoStartPath is explicitly configured.
       maybeAutoStart("plugin_startup");
       gameMode.syncConfig();
+      idleVram.syncConfig();
     } else if (method === "ping") {
       sendResult(id, {});
     } else if (method === "tools/list") {
@@ -3668,6 +3824,10 @@ rl.on("line", async (line) => {
             ? syncPluginLanguageFiles(saved.language, saved.briefingMode)
             : null;
         gameMode.syncConfig();
+        if (before.idleUnloadMinutes !== saved.idleUnloadMinutes) {
+          idleVram.noteActivity({ clearUnloaded: false });
+        }
+        idleVram.syncConfig();
         const graphModeChanged = before.lowVramGraph !== saved.lowVramGraph;
         let autoStartResult = null;
         let restartedForGraphMode = false;
@@ -3742,18 +3902,21 @@ rl.on("line", async (line) => {
         try {
           if (action === "start") {
             const res = await ensureAutoStarted("manual_ui_start", { force: true });
+            if (res.ok) idleVram.noteActivity({ clearUnloaded: true });
             actionResult = { action, ...res };
             isError = !res.ok;
           } else if (action === "stop") {
             await withServiceLock(() =>
               cleanupOrStopOldService(cfg, { gracefulTimeoutMs: 8000, killTimeoutMs: 5000 }),
             );
+            idleVram.noteManualStop();
             actionResult = { action, ok: true };
           } else if (action === "warmup") {
             if (!(await isServiceRunning(cfg))) {
               throw new Error("服务未运行，请先启动服务。");
             }
             const w = await httpRequestJson("warmup", {}, { timeoutMs: 4000, cfg });
+            idleVram.noteActivity({ clearUnloaded: true });
             actionResult = { action, ok: true, ...w };
           } else if (action === "open_studio") {
             const studioUrl = `http://${HOST}:${cfg.voicePort}/`;

@@ -3,7 +3,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "node ./scripts/hachimic-stop-hook.mjs",
+        "command": "./bin/hachimic-native.exe stop-hook",
         "timeout": 5
       }
     ]

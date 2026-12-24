@@ -46,3 +46,11 @@ Third-Party Attributions
    and optional ASR `csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17`)
    No model weights, tokenizers, or Python runtimes are bundled in this
    repository. Users download models separately through HachiMic.
+
+3. nlohmann/json (v3.11.3)
+   Repository: https://github.com/nlohmann/json
+   License: MIT License
+   Copyright (c) 2013-2023 Niels Lohmann
+
+   Vendored as a single header at `native/third_party/nlohmann/json.hpp` for
+   compiling `hachimic-native.exe`.

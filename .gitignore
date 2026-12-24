@@ -8,6 +8,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Native C++ build outputs (released via GitHub Actions artifacts)
+native/build/
+bin/
+
 # Node / OS / Editor
 node_modules/
 *.log

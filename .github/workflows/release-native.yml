@@ -29,7 +29,7 @@ jobs:
       - name: Configure and build hachimic-native.exe (MSVC /MT)
         shell: pwsh
         run: |
-          cmake -S native -B native/build -G "Visual Studio 17 2022" -A x64
+          cmake -S native -B native/build -A x64
           cmake --build native/build --config Release
           New-Item -ItemType Directory -Force -Path bin | Out-Null
           Copy-Item -Force native/build/Release/hachimic-native.exe bin/hachimic-native.exe

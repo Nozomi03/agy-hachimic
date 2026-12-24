@@ -34,12 +34,15 @@ jobs:
           Copy-Item -Force native/build/Release/hachimic-native.exe bin/hachimic-native.exe
 
       - name: Audit DLL dependencies and SHA-256
-        shell: cmd
+        shell: pwsh
         run: |
-          dumpbin /dependents bin\hachimic-native.exe > deps.txt
-          type deps.txt
-          findstr /I "VCRUNTIME MSVCP api-ms-win-crt" deps.txt && exit 1 || echo Static CRT verified
-          certutil -hashfile bin\hachimic-native.exe SHA256
+          $deps = (& dumpbin /dependents bin\hachimic-native.exe) -join "`n"
+          Write-Output $deps
+          if ($deps -match '(?i)VCRUNTIME|MSVCP|api-ms-win-crt') {
+            throw "Unexpected dynamic CRT dependency detected!"
+          }
+          Write-Output "Static CRT verified"
+          Get-FileHash -Algorithm SHA256 bin\hachimic-native.exe | Format-List
 
       - name: Run self-test suite
         run: node tests/run-tests.mjs
